@@ -8,6 +8,71 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.22 - Integrate the reviewed Dependabot updates #144 to #151
+
+Dependabot opened #144 to #149 on 23/11 and #150 to #151 on 30/11, and none of
+them could be merged on its own. All eight were red on the cookie advisory the
+entry below fixes. #144, #145, #150 and #151 also failed `contracts`, because
+`THIRD-PARTY-NOTICES.md` names every shipped version and a Dependabot branch
+cannot regenerate it. #146 and #149 edit adjacent lines of `package.json` and of
+the lock's root entry, so merging either one makes the other conflict. A merge
+from GitHub's button would also have moved master with no version and no Release
+(1.11.24). They land together here, the way 1.12.19 and 1.12.20 did.
+
+Rust: `regex` 1.13.2 with `regex-automata` 0.4.19 and `regex-syntax` 0.8.12
+(#145). Its fixes include a `BoundedBacktracker` panic, a PikeVM panic and wrong
+match offsets for alternations whose branches start with the same repetition,
+and regex search compiles whatever pattern the user types. Also `ignore` 0.4.35
+with `globset` 0.4.22 (#150), and `blake3` 1.8.8 with `constant_time_eq` 0.6.2
+(#151). #150's lock also re-pointed the `windows-sys` dependency of twelve
+unrelated crates, among them `rustix`, `socket2` and `tempfile`, from 0.61.2 to
+0.45, 0.52, 0.59 or 0.60. Those lines are not taken, as in 1.11.16: `ignore`
+does not need them, and a pull request's CI does not build Windows.
+`cargo metadata --locked` accepts the lock without them.
+
+Frontend: `@tauri-apps/api` 2.12.5 (#144) is the only one of these that ships in
+the bundle. `@tauri-apps/cli` 2.12.6 (#147), `jsdom` 31.0.1 (#148), `vite` 8.3.8
+(#146) and `vitest` 5.1.1 (#149) are development dependencies; the vite/vitest
+conflict is resolved by keeping both. `@tauri-apps/api` 2.12.5 no longer
+publishes the `LICENSE.spdx` file that 2.12.4 had, so that text leaves the
+notices, while its MIT and Apache-2.0 texts stay.
+
+Not taken: #152, `notify` 9.0.0. It reverses D-12 in `docs/DECISIONS-0.1b.md`
+and changes the FSEvents and `ReadDirectoryChangesW` backends that only macOS
+and Windows can test, so it is the owner's decision, not part of a patch batch.
+
+Measured: both manifests and both lockfiles equal master plus the union of the
+eight pull requests' changes, compared package by package, minus the twelve
+`windows-sys` edges. `npm ci` installs the result, and the notices are
+regenerated from it. The complete local gate passed all 47 steps in 4m24s on
+Linux x86-64, including native and Windows Clippy with warnings denied, 862
+workspace tests, fresh RustSec and npm audits, and 451 frontend tests in 48 files
+under `vitest` 5.1.1 with the production build. Nothing in CI or in the gate
+runs the Tauri CLI, so `@tauri-apps/cli` 2.12.6 is first exercised by
+`build-local.sh` or by a minor release's build.
+
+## 1.12.22 - cookie 0.18.3 ends repeated private-cookie nonces after fork (RUSTSEC-2026-0594)
+
+`dependency advisories` has been red on master since the nightly of 24/11, with
+no commit of ours involved: `cargo audit` reports RUSTSEC-2026-0594
+(GHSA-8wcq-xq25-7fhm), published on 23/11, against `cookie` 0.18.2. Its
+`PrivateJar` drew AES-GCM nonces from `rand`'s thread-local generator, so a
+process that forks without `exec` can seal the first private cookies on each
+side of the fork with the same nonces. `cookie` 0.18.3 takes them from the
+operating system instead. Every other job of those runs stayed green, and the
+`npm audit` step of the same job had not run since then, because the Rust step
+fails first.
+
+`cookie` reaches this workspace only through `tauri`, `tauri-runtime` and `wry`,
+with its default features: the `private` feature that holds `PrivateJar` is not
+compiled, so nothing here could reach the affected functions. The policy is a
+bump all the same, never an ignore (`.cargo/audit.toml` admits no vulnerability).
+The lock moves `cookie` 0.18.2 to 0.18.3 and nothing else, since 0.18.3 keeps the
+same `time` and `version_check` dependencies, and the notices are regenerated.
+Measured: `tools/audit-rust.py` passes, the same database still flags master's
+lock with this one advisory, and `npm audit --audit-level=high` finds no
+vulnerability.
+
 ## 1.12.21 - Publish to the new web server, webs (100.64.100.128)
 
 The sites that serve the downloads and the updater feed (samirhv.com.br, and
