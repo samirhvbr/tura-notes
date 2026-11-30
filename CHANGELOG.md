@@ -8,6 +8,28 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.22 - cookie 0.18.3 ends repeated private-cookie nonces after fork (RUSTSEC-2026-0594)
+
+`dependency advisories` has been red on master since the nightly of 24/11, with
+no commit of ours involved: `cargo audit` reports RUSTSEC-2026-0594
+(GHSA-8wcq-xq25-7fhm), published on 23/11, against `cookie` 0.18.2. Its
+`PrivateJar` drew AES-GCM nonces from `rand`'s thread-local generator, so a
+process that forks without `exec` can seal the first private cookies on each
+side of the fork with the same nonces. `cookie` 0.18.3 takes them from the
+operating system instead. Every other job of those runs stayed green, and the
+`npm audit` step of the same job had not run since then, because the Rust step
+fails first.
+
+`cookie` reaches this workspace only through `tauri`, `tauri-runtime` and `wry`,
+with its default features: the `private` feature that holds `PrivateJar` is not
+compiled, so nothing here could reach the affected functions. The policy is a
+bump all the same, never an ignore (`.cargo/audit.toml` admits no vulnerability).
+The lock moves `cookie` 0.18.2 to 0.18.3 and nothing else, since 0.18.3 keeps the
+same `time` and `version_check` dependencies, and the notices are regenerated.
+Measured: `tools/audit-rust.py` passes, the same database still flags master's
+lock with this one advisory, and `npm audit --audit-level=high` finds no
+vulnerability.
+
 ## 1.12.21 - Publish to the new web server, webs (100.64.100.128)
 
 The sites that serve the downloads and the updater feed (samirhv.com.br, and
