@@ -38,7 +38,7 @@ trash = "5.4"
 # FSEvents, ReadDirectoryChangesW — is the wrong thing to be finding out from a
 # user. `ARCHITECTURE.md` §8's debouncer is written here rather than pulled in,
 # because the self-write filter it feeds is ours anyway.
-notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
+notify = { version = "9", default-features = false, features = ["macos_fsevent"] }
 # Windows only, and for exactly one call: `GetFileInformationByHandle`, which is
 # the only stable way to read a file's volume serial and index. The standard
 # library has the same numbers behind the unstable `windows_by_handle` feature,
