@@ -1,8 +1,14 @@
 use std::path::{Path, PathBuf};
 
-use notes_model::{BaseRev, CoreError, NoteId, RelPath};
+use notes_fs::FileSystem;
+use notes_model::{
+    portable_name, BaseRev, CoreError, IoKind, NoteId, ReadOnlyReason, RelPath, WorkspaceId,
+    RAW_BYTE,
+};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
+
+use crate::{lock, paths, Open, WorkspaceService};
 
 /// Why a buffer ended up in app data instead of in its note.
 ///
@@ -162,4 +168,116 @@ pub fn list(dir: &Path) -> Vec<DraftInfo> {
             read(dir, id).ok().flatten().map(|d| d.info)
         })
         .collect()
+}
+
+fn original_path<'a>(open: &'a Open, info: &'a DraftInfo) -> &'a RelPath {
+    open.registry
+        .record(info.note_id)
+        .map(|record| &record.path)
+        .unwrap_or(&info.path)
+}
+
+fn missing(error: &CoreError) -> bool {
+    matches!(
+        error,
+        CoreError::NotFound { .. }
+            | CoreError::Io {
+                kind: IoKind::NotFound,
+                ..
+            }
+    )
+}
+
+impl WorkspaceService {
+    /// Pending buffers the usual editor cannot open because the file is gone.
+    pub fn missing_note_drafts(&self, workspace: WorkspaceId) -> Result<Vec<DraftInfo>, CoreError> {
+        let open = self.open()?;
+        if open.id != workspace {
+            return Err(CoreError::NoWorkspace);
+        }
+        open.fs.stat(&RelPath::root())?;
+        let mut pending = Vec::new();
+        for mut info in self.list_drafts()? {
+            let path = original_path(open, &info);
+            if open.fs.stat(path).as_ref().is_err_and(missing) {
+                info.path = path.clone();
+                pending.push(info);
+            }
+        }
+        pending.sort_by(|left, right| left.path.as_str().cmp(right.path.as_str()));
+        Ok(pending)
+    }
+
+    /// Recover into a new file. Hold the draft lock across publication so a
+    /// new buffer cannot replace the snapshot between copying and removing it.
+    pub fn recover_missing_note_draft(
+        &mut self,
+        workspace: WorkspaceId,
+        note_id: NoteId,
+    ) -> Result<RelPath, CoreError> {
+        let open = self.open()?;
+        if open.id != workspace {
+            return Err(CoreError::NoWorkspace);
+        }
+        if open.read_only {
+            return Err(CoreError::ReadOnly {
+                note_id,
+                reason: ReadOnlyReason::Workspace,
+            });
+        }
+
+        let dir = open.dir.clone();
+        let drafts_dir = paths::drafts_dir(&dir);
+        let mut workspace_lock = lock::acquire(&paths::lock_file(&dir))?;
+        workspace_lock.with(|| {
+            self.refresh_entry_registry(&dir)?;
+            let mut draft_lock = lock::acquire(&drafts_dir.with_extension("lock"))?;
+            draft_lock.with(|| {
+                let Some(draft) = read(&drafts_dir, note_id)? else {
+                    return Err(CoreError::NotFound {
+                        path: note_id.to_string(),
+                    });
+                };
+                let open = self.open()?;
+                open.fs.stat(&RelPath::root())?;
+                let source = original_path(open, &draft.info);
+                match open.fs.stat(source) {
+                    Ok(_) => {
+                        return Err(CoreError::AlreadyExists {
+                            path: source.to_string(),
+                        });
+                    }
+                    Err(error) if missing(&error) => {}
+                    Err(error) => return Err(error),
+                }
+                let parent = source.parent().unwrap_or_else(RelPath::root);
+                let base = match open.fs.stat(&parent) {
+                    Ok(_) => source.clone(),
+                    Err(error) if missing(&error) => RelPath::root().join(source.file_name())?,
+                    Err(error) => return Err(error),
+                };
+                let copy = self.copy_name(&base)?;
+                let name = copy.file_name();
+                // New names must be portable even if the deleted note was not.
+                // Use a fresh basename instead of cutting through a character
+                // or a raw-byte escape. Linux limits names to 255 UTF-8 bytes.
+                let copy = if name.len() > 255
+                    || name.contains(RAW_BYTE)
+                    || portable_name(name).is_err()
+                {
+                    let directory = base.parent().unwrap_or_else(RelPath::root);
+                    self.copy_name(&directory.join("Tura Notes.md")?)?
+                } else {
+                    copy
+                };
+                open.arm(&copy, notes_fs::hash(&draft.bytes));
+                open.fs.create_new(&copy, &draft.bytes)?;
+                self.invalidate_paths();
+                // A failed publication leaves the original draft intact.
+                discard_locked(&drafts_dir, note_id, draft.info.buffer_version)?;
+                self.open_mut()?.suspended.remove(&note_id);
+                Ok(copy)
+            })?
+        })?
+    }
 }

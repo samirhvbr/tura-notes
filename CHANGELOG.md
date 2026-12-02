@@ -8,6 +8,14 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.23 - Recover drafts after their original notes are deleted
+
+Restarting with a deleted note left its draft in app data, but the usual
+recovery banner could not open the original. The workspace now lists drafts
+with missing originals and offers to save the exact text as a new note. A
+copy uses an available name and never recreates the original. A failed
+publication leaves the draft available for another attempt.
+
 ## 1.12.22 - Integrate the reviewed Dependabot updates #144 to #151
 
 Dependabot opened #144 to #149 on 23/11 and #150 to #151 on 30/11, and none of

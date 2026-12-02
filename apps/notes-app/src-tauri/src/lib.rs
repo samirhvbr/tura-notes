@@ -279,6 +279,8 @@ pub fn run() {
             commands::entry_delete,
             commands::draft_write,
             commands::draft_list,
+            commands::draft_list_missing_notes,
+            commands::draft_recover_missing_note,
             commands::draft_resolve,
             commands::quick_open,
             commands::search_start,
