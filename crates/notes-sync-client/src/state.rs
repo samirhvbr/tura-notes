@@ -164,6 +164,8 @@ impl State {
 }
 #[derive(Serialize)]
 pub struct Status {
+    #[serde(skip)]
+    pub(crate) more_to_receive: bool,
     pub pending: usize,
     pub received: usize,
     pub cursor: usize,
@@ -418,6 +420,7 @@ impl Store {
         let deferred = app.as_ref().map(|a| a.deferred.len()).unwrap_or(0);
         let acknowledged = app.as_ref().map(|a| a.acknowledged).unwrap_or(0);
         Ok(Status {
+            more_to_receive: s.unseen,
             pending: s.pending.len(),
             received: s.received.len(),
             cursor: s.cursor,

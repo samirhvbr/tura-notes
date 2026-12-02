@@ -25,6 +25,30 @@ function show(){render(<DeviceSync/>);fireEvent.click(screen.getByText(/Device s
 it("treats unavailable network and power information as unknown",async()=>{
   expect(await conditions()).toEqual({online:true,metered:null,charging:null});
 });
+it("explains why a scoped receiver is pending even with empty counts", async () => {
+  vi.mocked(ipc.deviceStatus).mockResolvedValue({
+    ...empty,
+    receive: true,
+    phase: "pending",
+    reason: "more_to_receive",
+    connection: {
+      state_dir: "/queue",
+      token_file: "/token",
+      enabled: true,
+      interval_seconds: 120,
+      allow_metered: false,
+      allow_battery: false,
+      capture_saved: false,
+      capture_new: false,
+      capture_renames: false,
+    },
+  });
+  show();
+  expect(await screen.findByText("Pending")).toBeInTheDocument();
+  expect(screen.getByText(/More pages are available on the server/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", {name: "Transfer now"}));
+  await waitFor(() => expect(ipc.deviceRun).toHaveBeenCalledOnce());
+});
 it("reconnects with scheduling disabled and preserves conservative limits",async()=>{
   show();
   fireEvent.change(screen.getByRole("textbox",{name:/Private sync queue folder/}),{target:{value:"/private/queue"}});

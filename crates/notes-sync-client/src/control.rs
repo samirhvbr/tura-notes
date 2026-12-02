@@ -396,7 +396,6 @@ impl Controller {
             s.phase = DevicePhase::Syncing;
             s.reason = None;
         }
-        let mut saved_changes = false;
         let mut capacity = None;
         let outcome = (|| {
             let store = Store::open(Path::new(&c.state_dir))?;
@@ -446,11 +445,16 @@ impl Controller {
             // server cannot say, and a pass that moved notes has done its job.
             capacity = remote.capacity().ok().flatten().map(|c| c.percent());
             let status = store.status()?;
-            saved_changes = store.receiver_changes()?;
-            Ok(saved_changes
+            let reason = if store.receiver_changes()? {
+                Some("saved_receiver_changes")
+            } else {
+                status.more_to_receive.then_some("more_to_receive")
+            };
+            let pending = reason.is_some()
                 || status.pending > 0
                 || (store.source_mode()?.1 == Mode::Receive
-                    && status.received > status.applied_revisions + status.superseded_revisions))
+                    && status.received > status.applied_revisions + status.superseded_revisions);
+            Ok((pending, reason))
         })();
         let mut s = self.session.lock().map_err(|_| Error::Busy)?;
         if s.cancel != generation {
@@ -460,14 +464,14 @@ impl Controller {
             s.capacity = capacity;
         }
         match &outcome {
-            Ok(pending) => {
+            Ok((pending, reason)) => {
                 s.failures = 0;
                 s.phase = if *pending {
                     DevicePhase::Pending
                 } else {
                     DevicePhase::Current
                 };
-                s.reason = saved_changes.then(|| "saved_receiver_changes".into());
+                s.reason = reason.map(str::to_owned);
             }
             Err(e) => {
                 s.failures = (s.failures + 1).min(5);
@@ -799,6 +803,7 @@ mod tests {
         journal: notes_sync::Journal,
         log: Vec<Publication>,
         capacity: Option<crate::remote::Capacity>,
+        scope: Option<&'static str>,
     }
     impl Peer {
         fn new() -> Self {
@@ -806,7 +811,15 @@ mod tests {
                 journal: notes_sync::Journal::new(Uuid::new_v4()),
                 log: vec![],
                 capacity: None,
+                scope: None,
             }
+        }
+        fn localize(&self, mut revision: Revision) -> Option<Revision> {
+            if let Some(scope) = self.scope {
+                let path = revision.path.as_str().strip_prefix(scope)?;
+                revision.path = notes_model::RelPath::parse(path).unwrap();
+            }
+            Some(revision)
         }
     }
     impl Transport for &RefCell<Peer> {
@@ -817,7 +830,7 @@ mod tests {
                 workspace: p.journal.workspace,
                 revisions: p.log[cursor..end]
                     .iter()
-                    .map(|p| p.revision.clone())
+                    .filter_map(|publication| p.localize(publication.revision.clone()))
                     .collect(),
                 heads: p.journal.heads.clone(),
                 next_cursor: end,
@@ -825,12 +838,15 @@ mod tests {
             })
         }
         fn fetch(&mut self, id: Uuid) -> Result<Publication> {
-            self.borrow()
+            let peer = self.borrow();
+            let mut publication = peer
                 .log
                 .iter()
                 .find(|p| p.revision.id == id)
                 .cloned()
-                .ok_or(Error::Protocol)
+                .ok_or(Error::Protocol)?;
+            publication.revision = peer.localize(publication.revision).ok_or(Error::Protocol)?;
+            Ok(publication)
         }
         fn publish(&mut self, p: &Publication) -> Result<()> {
             let mut peer = self.borrow_mut();
@@ -933,6 +949,78 @@ mod tests {
         assert!(preview.rows.iter().all(|r| r.action == "link"));
         assert!(!receiver.receiving().unwrap());
     }
+    #[test]
+    fn scoped_receiver_is_pending_while_filtered_pages_hide_later_notes() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("source");
+        let target = temp.path().join("target");
+        fs::create_dir_all(source.join("shared")).unwrap();
+        fs::create_dir(&target).unwrap();
+        let mut endpoint = Endpoint {
+            origin: "https://notes.example/".into(),
+            name: "home".into(),
+            scope: None,
+            allow_private: false,
+        };
+        let peer = RefCell::new(Peer::new());
+        let sender = Store::open(&temp.path().join("sender")).unwrap();
+        sender
+            .initialize(&source, endpoint.clone(), Mode::Upload, &mut &peer)
+            .unwrap();
+        for i in 0..20 {
+            fs::write(source.join(format!("outside-{i:02}.md")), b"outside").unwrap();
+        }
+        sender.stage().unwrap();
+        sender.transfer(&mut &peer).unwrap();
+        fs::write(source.join("shared/deadline.md"), b"court deadline").unwrap();
+        sender.stage().unwrap();
+        sender.transfer(&mut &peer).unwrap();
+
+        endpoint.scope = Some(notes_model::RelPath::parse("shared").unwrap());
+        peer.borrow_mut().scope = Some("shared/");
+        let connection = config(temp.path());
+        let receiver = Store::open(Path::new(&connection.state_dir)).unwrap();
+        receiver
+            .initialize(&target, endpoint, Mode::Receive, &mut &peer)
+            .unwrap();
+        let controller = Controller::new(&temp.path().join("app-data"));
+        controller.configure(connection).unwrap();
+        controller
+            .conditions(SyncConditions {
+                online: true,
+                metered: Some(false),
+                charging: Some(true),
+            })
+            .unwrap();
+
+        controller.run_with(true, |_, _| Ok(&peer)).unwrap();
+        assert_eq!(receiver.status().unwrap().cursor, 20);
+        assert!(receiver.receiving().unwrap());
+        let snapshot = controller.snapshot().unwrap();
+        assert_eq!(snapshot.unapplied, 0);
+        assert_eq!(serde_json::to_value(snapshot.phase).unwrap(), "pending");
+        assert_eq!(snapshot.reason.as_deref(), Some("more_to_receive"));
+
+        controller.run_with(true, |_, _| Ok(&peer)).unwrap();
+        assert!(!receiver.receiving().unwrap());
+        let snapshot = controller.snapshot().unwrap();
+        assert_eq!(snapshot.unapplied, 1);
+        assert_eq!(snapshot.reason, None);
+        assert!(matches!(snapshot.phase, DevicePhase::Pending));
+        assert!(!target.join("deadline.md").exists());
+
+        controller.apply(None).unwrap();
+        controller.run_with(true, |_, _| Ok(&peer)).unwrap();
+        assert!(matches!(
+            controller.snapshot().unwrap().phase,
+            DevicePhase::Current
+        ));
+        assert_eq!(
+            fs::read(target.join("deadline.md")).unwrap(),
+            b"court deadline"
+        );
+    }
+
     #[test]
     fn capacity_is_the_fuller_limit_in_whole_percent() {
         let c = |content_bytes, revisions| crate::remote::Capacity {
