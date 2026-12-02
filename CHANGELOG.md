@@ -8,6 +8,14 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.25 - Report pending pages in Device Sync
+
+A scoped sync page can advance the cursor without containing any notes in the
+selected subfolder. When more pages remained and there was nothing to apply
+yet, the panel said Up to date. Keep the transfer pending while the saved
+checkpoint has more pages and tell the user how to continue. Transfer limits
+and explicit application are unchanged.
+
 ## 1.12.22 - Integrate the reviewed Dependabot updates #144 to #151
 
 Dependabot opened #144 to #149 on 23/11 and #150 to #151 on 30/11, and none of

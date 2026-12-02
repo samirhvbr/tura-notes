@@ -224,6 +224,7 @@
   "device.probe.unreachable": "Nothing answered: the name does not resolve, or the connection or TLS handshake failed.",
   "device.probe.workspace": "workspace {name}",
   "device.queued": "queued",
+  "device.reason.more_to_receive": "More pages are available on the server. Select Transfer now to continue.",
   "device.reason.network_limited_or_unknown": "Paused: network conditions are limited or unknown.",
   "device.reason.offline": "Offline, or waiting for a fresh connection check.",
   "device.reason.power_limited_or_unknown": "Paused: battery power or unknown power status.",

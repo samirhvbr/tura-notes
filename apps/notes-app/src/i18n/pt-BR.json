@@ -224,6 +224,7 @@
   "device.probe.unreachable": "Nada respondeu: o nome não resolve, ou a conexão ou o handshake TLS falhou.",
   "device.probe.workspace": "pasta {name}",
   "device.queued": "na fila",
+  "device.reason.more_to_receive": "Há mais páginas no servidor. Selecione Transferir agora para continuar.",
   "device.reason.network_limited_or_unknown": "Pausado: condições de rede limitadas ou desconhecidas.",
   "device.reason.offline": "Offline ou aguardando nova verificação da conexão.",
   "device.reason.power_limited_or_unknown": "Pausado: uso de bateria ou estado de energia desconhecido.",
