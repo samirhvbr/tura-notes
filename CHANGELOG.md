@@ -8,6 +8,14 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.24 - Refresh quick-open results after external renames
+
+A full reconciliation used the number of visible files to invalidate the note
+picker. An unopened note renamed outside the app could leave the old name in
+Ctrl+P, and unchanged attachments could trigger repeated walks. Compare the
+visible note paths already collected by reconciliation with the finished path
+index. An incomplete scan invalidates only when it sees an unindexed note.
+
 ## 1.12.22 - Integrate the reviewed Dependabot updates #144 to #151
 
 Dependabot opened #144 to #149 on 23/11 and #150 to #151 on 30/11, and none of

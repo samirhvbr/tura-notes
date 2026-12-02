@@ -16,13 +16,14 @@
 //! quick open return nothing for the entire workspace. Those are counted and
 //! skipped, exactly as the watcher counts and skips them.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use notes_model::RelPath;
 
-use crate::ignore::is_hidden_name;
+use crate::ignore::is_hidden_display_name;
 
 /// What the index holds right now.
 pub struct Snapshot {
@@ -98,14 +99,28 @@ impl PathIndex {
     /// How many paths the list holds, and whether it is still filling —
     /// without cloning the list.
     ///
-    /// `snapshot()` copies the whole `Vec`, which is the wrong price to pay
-    /// every five seconds just to ask whether the tree is the same shape as the
-    /// cache thinks.
+    /// `snapshot()` copies the whole `Vec`. Quick open checks this lighter
+    /// status before deciding whether it can rebuild a stale index.
     pub fn size(&self) -> (usize, bool) {
         (
             self.paths.lock().map(|p| p.len()).unwrap_or(0),
             self.building.load(Ordering::Acquire),
         )
+    }
+
+    /// Compare only note paths from a reconciliation walk against a finished
+    /// index. A partial walk can show new entries but cannot prove removals.
+    pub(crate) fn differs_from_scan(&self, scanned: &BTreeSet<RelPath>, complete: bool) -> bool {
+        if self.building.load(Ordering::Acquire) {
+            return false;
+        }
+        let indexed = self.paths.lock().unwrap();
+        let mut notes = scanned.iter().filter(|path| path.is_note());
+        if complete {
+            !notes.eq(indexed.iter())
+        } else {
+            notes.any(|path| indexed.binary_search(path).is_err())
+        }
     }
 
     pub fn snapshot(&self) -> Snapshot {
@@ -171,12 +186,13 @@ fn walk(
         };
         for entry in entries.flatten() {
             let path = entry.path();
-            let name = entry.file_name().to_string_lossy().to_string();
+            let file_name = entry.file_name();
+            let name = file_name.to_string_lossy();
             if name.starts_with(notes_fs::CREATE_TMP_PREFIX) && name.ends_with(".tmp") {
                 sweep(&path);
                 continue;
             }
-            if hidden(&name, show_hidden, extra_ignore) {
+            if is_hidden_display_name(&name, show_hidden, extra_ignore) {
                 continue;
             }
             // `symlink_metadata`: a symlinked directory is not descended into,
@@ -215,17 +231,6 @@ fn walk(
     if !batch.is_empty() {
         out.lock().unwrap().append(&mut batch);
     }
-}
-
-/// The visibility rule, by name — the same one `ignore::is_hidden` applies to an
-/// `Entry`, without needing one.
-fn hidden(name: &str, show_hidden: bool, extra: &[String]) -> bool {
-    if is_hidden_name(name) {
-        return !show_hidden
-            || crate::ignore::IGNORE_DEFAULT.contains(&name)
-            || name.ends_with(".tmp");
-    }
-    extra.iter().any(|e| e == name)
 }
 
 #[cfg(test)]
@@ -297,6 +302,31 @@ mod tests {
         let names: Vec<_> = s.paths.iter().map(|p| p.as_str()).collect();
         assert_eq!(names, vec!["a.md", "sub/c.markdown"]);
         assert!(!s.building);
+    }
+
+    #[test]
+    fn a_partial_scan_only_invalidates_for_an_observed_path_missing_from_the_index() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join("a.md"), b"").unwrap();
+        std::fs::write(root.path().join("b.md"), b"").unwrap();
+        let index = PathIndex::start(root.path(), vec![], false);
+        assert!(!settle(&index).building);
+        let subset = BTreeSet::from([RelPath::parse("a.md").unwrap()]);
+        assert!(!index.differs_from_scan(&subset, false));
+        assert!(index.differs_from_scan(&subset, true));
+        let different = BTreeSet::from([RelPath::parse("c.md").unwrap()]);
+        assert!(index.differs_from_scan(&different, false));
+    }
+
+    #[test]
+    fn extra_ignored_hidden_names_stay_out_of_quick_open_with_show_hidden() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join(".include.md"), b"").unwrap();
+        std::fs::write(root.path().join(".exclude.md"), b"").unwrap();
+        let index = PathIndex::start(root.path(), vec![".exclude.md".into()], true);
+        let snapshot = settle(&index);
+        assert!(!snapshot.building);
+        assert_eq!(snapshot.paths, vec![RelPath::parse(".include.md").unwrap()]);
     }
 
     /// Whether a mode-000 directory is actually unreadable **here**.

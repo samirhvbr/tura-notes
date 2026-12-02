@@ -25,7 +25,10 @@ pub fn is_hidden_name(name: &str) -> bool {
 }
 
 pub fn is_hidden(entry: &Entry, show_hidden: bool, extra: &[String]) -> bool {
-    let name = entry.name.as_str();
+    is_hidden_display_name(&entry.name, show_hidden, extra)
+}
+
+pub(crate) fn is_hidden_display_name(name: &str, show_hidden: bool, extra: &[String]) -> bool {
     if IGNORE_DEFAULT.contains(&name) || extra.iter().any(|e| e == name) {
         return true;
     }

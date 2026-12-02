@@ -962,6 +962,12 @@ note that is not there, which is worse than rebuilding a list. The scoring will
 disagree with someone's expectation eventually; it is small enough to read and
 change, which is the property that matters.
 
+**Implementation.** Reconciliation invalidates the cache when it reports a
+change or sees visible note paths that differ from the completed list. This
+catches external moves even when the note count stays the same, and avoids
+rebuilding for unchanged scans. See [Architecture §8](ARCHITECTURE.md#8-reconciliation)
+for how a partial scan is handled.
+
 ---
 
 ## ADR-033 — The dmabuf workaround keys on the NVIDIA driver, not on the display server
