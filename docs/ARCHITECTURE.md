@@ -378,6 +378,13 @@ a draft can still be written when the workspace write lock is unavailable.
 On `note_open`, an existing draft is returned alongside the disk text and the
 UI asks: restore draft / keep disk / compare.
 
+If the note's file is missing, the workspace shows the pending draft even
+after restart. Saving it as a copy writes the exact draft bytes to a new note
+beside the missing file, or at the workspace root if its containing folder is
+also missing. Names that are too long or nonportable use a numbered
+`Tura Notes (local).md` fallback. Recovery checks the original path again,
+refuses to replace existing files, and removes the draft after the copy is committed to disk.
+
 The desktop window control and the app's Quit menu use the same native close
 request. The native window stays open while the editor flushes the local note
 or confirms that its latest text is in a draft. The remote note is saved to the
@@ -556,7 +563,9 @@ an IPC type.
 | | `note_create(dir: RelPath, name: String)` | `Entry` — `AlreadyExists` on collision, by `CompareKey` |
 | | `note_convert_eol(note_id, eol)` | `OpenedNote` |
 | | `conflict_resolve(note_id, choice: KeepLocal \| UseDisk \| SaveAsCopy)` | `OpenedNote` |
-| | `draft_restore(note_id, choice: Restore \| Discard)` | `OpenedNote` |
+| | `draft_resolve(note_id, choice: Restore \| Discard)` | `OpenedNote` |
+| | `draft_list_missing_notes(workspace)` | `Vec<DraftInfo>` for drafts whose original file is gone |
+| | `draft_recover_missing_note(workspace, note_id)` | Path of the new copy as `RelPath` |
 | entries | `dir_create(dir, name)` | `Entry` |
 | | `entry_rename(path, new_name)` | `Entry` — same `NoteId` |
 | | `entry_move(path, to_dir)` | `Entry` — same `NoteId`; `Unsupported` across volumes in 0.1 |

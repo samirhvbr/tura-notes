@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Editor } from "./editor/Editor";
 import { StatusBar, errorText } from "./app/StatusBar";
 import { ReadOnlyBanner } from "./app/ReadOnlyBanner";
+import { MissingNoteDrafts } from "./app/MissingNoteDrafts";
 import { Welcome } from "./app/Welcome";
 import { Dialog } from "./app/DialogHost";
 import { useDesktopClose } from "./app/DesktopClose";
@@ -309,6 +310,7 @@ export default function App() {
               <span>{t("caps.notAtomic.body")}</span>
             </div>
           )}
+          <MissingNoteDrafts key={info.id} workspace={info} />
           {doc?.draft && (
             <div className="banner">
               <span>{t("draft.found", { name: doc.path })}</span>
