@@ -201,14 +201,18 @@ impl super::WorkspaceService {
         // hints, or the whole tree.
         let mut candidates: BTreeSet<RelPath> =
             std::mem::take(&mut *self.open_mut()?.recon.lock().expect("recon")).queued;
-        // On a full scan the walk happens anyway, so the number of paths it
-        // just saw is free — and it is the only cheap evidence that the
-        // quick-open cache no longer describes the tree. See the invalidation
-        // at the end of this function.
-        let mut walked = None;
+        let mut paths_changed = false;
         if full {
-            let tree = self.walk()?;
-            walked = Some(tree.len());
+            let (tree, complete) = self.walk_with_coverage();
+            // Reuse the sorted paths the full scan already collected. A rename
+            // can change the list without changing its size or emitting an event.
+            {
+                let state = self.open()?.paths.lock().expect("paths");
+                paths_changed = state
+                    .index
+                    .as_ref()
+                    .is_some_and(|index| index.differs_from_scan(&tree, complete));
+            }
             candidates.extend(tree);
             candidates.extend(self.open()?.registry.notes.values().map(|r| r.path.clone()));
         } else {
@@ -319,42 +323,7 @@ impl super::WorkspaceService {
             super::store_registry(&dir, &registry)?;
         }
         let queued = self.open()?.recon.lock().expect("recon").queued.len();
-        // The quick-open list is marked stale only when something actually
-        // moved. Marking it on every tick would put its walk on a five-second
-        // treadmill over a folder that had not changed.
-        //
-        // **But "no event" is not "nothing moved".** `Created` is suppressed on
-        // a full scan by design — and `stores/sync.ts` polls `reconcileAll`
-        // every five seconds with `full = true`, so on a workspace without a
-        // watch (a network mount, an exhausted inotify table, the SAF backend)
-        // every externally created note produced no event and no invalidation.
-        // `Ctrl+P` then answered from the list captured when the workspace was
-        // opened, and `building` was false, so the palette did not even say the
-        // list was incomplete.
-        //
-        // ADR-032 is ACTIVE and says the cache drops on *"any reconciliation
-        // tick"*, accepting the coarseness in as many words; ADR-034 amends it
-        // with exactly one qualification, that a walk still running is not
-        // restarted. `if !events.is_empty()` was a second qualification that no
-        // ADR records. Restoring the ADR literally would bring back the
-        // treadmill the paragraph above avoids, so the tie-breaker is the count
-        // the full walk already has: a tree with a different number of paths is
-        // a tree the cache does not describe. A deletion still arrives as an
-        // event, so the two together cover appearing and vanishing.
-        let shape_changed = match walked {
-            Some(count) => {
-                let open = self.open()?;
-                let state = open.paths.lock().expect("paths");
-                match state.index.as_ref().map(|ix| ix.size()) {
-                    // A list still filling is not restarted — ADR-034's one
-                    // qualification, and the read side enforces it too.
-                    Some((_, true)) | None => false,
-                    Some((cached, false)) => cached != count,
-                }
-            }
-            None => false,
-        };
-        if !events.is_empty() || shape_changed {
+        if !events.is_empty() || paths_changed {
             self.invalidate_paths();
         }
         Ok(Reconciled { events, queued })
@@ -562,6 +531,11 @@ impl super::WorkspaceService {
     /// Uses the same ignore rules as the sidebar, so a change inside `.git/`
     /// never reaches reconciliation.
     pub(crate) fn walk(&self) -> super::Result<BTreeSet<RelPath>> {
+        Ok(self.walk_with_coverage().0)
+    }
+
+    fn walk_with_coverage(&self) -> (BTreeSet<RelPath>, bool) {
+        let mut complete = true;
         let mut out = BTreeSet::new();
         let mut stack = vec![RelPath::root()];
         // A workspace is a folder the user chose, and a pathological tree is
@@ -571,9 +545,11 @@ impl super::WorkspaceService {
         while let Some(dir) = stack.pop() {
             visited += 1;
             if visited > 20_000 {
+                complete = false;
                 break;
             }
             let Ok(entries) = self.list_dir(&dir) else {
+                complete = false;
                 continue;
             };
             for e in entries {
@@ -588,7 +564,7 @@ impl super::WorkspaceService {
                 }
             }
         }
-        Ok(out)
+        (out, complete)
     }
 
     /// One watcher-driven tick: take what the watcher has seen and reconcile

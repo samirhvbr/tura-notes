@@ -652,6 +652,13 @@ report the whole workspace as created on every window focus. A scan re-lists the
 tree, which is what the sidebar needs, and a file that appeared as half of a
 rename is found by correlation, which walks for it — [ADR-026](decisions.md#adr-026--reconciliation-is-driven-from-what-vanished-and-a-full-scan-announces-no-creations).
 
+A full scan also compares its visible note paths with the completed quick-open
+list. An external rename can invalidate that list without changing the note
+count or emitting a reconciliation event. Attachments do not enter the
+comparison. If the scan reaches its directory limit or skips an unreadable
+directory, it can invalidate for a note it saw that is missing from the list,
+but cannot infer removals from unseen paths.
+
 Budget: at most 50 files hashed per reconciliation tick; the rest is queued.
 The UI never waits on reconciliation to open or edit a note.
 
