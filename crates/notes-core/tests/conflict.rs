@@ -5,7 +5,7 @@
 //! are here, and every one of them is asserted against the same requirement:
 //! **the version the user did not choose still exists afterwards.**
 
-use notes_core::{ConflictChoice, SaveResult, Side, WorkspaceService};
+use notes_core::{ConflictChoice, DraftReason, SaveResult, Side, WorkspaceService};
 use notes_model::{BaseRev, CoreError, Eol, NoteId, ReadOnlyReason, RelPath};
 
 struct Fixture {
@@ -345,4 +345,194 @@ fn closing_a_note_lifts_the_suspension_and_keeps_the_draft() {
         1,
         "the draft must survive the tab"
     );
+}
+
+#[test]
+fn recovers_a_deleted_notes_draft_after_restarting() {
+    let mut f = setup();
+    let opened = f.svc.open_note(&rel("nota.md")).unwrap();
+    let workspace = f.svc.workspace_id().unwrap();
+    let original = f.work.path().join("nota.md");
+    std::fs::remove_file(&original).unwrap();
+    let text = "# Última edição\n\nA draft without a final newline.";
+    f.svc
+        .write_draft(
+            opened.note_id,
+            text,
+            2,
+            &opened.base_rev,
+            DraftReason::Conflict,
+        )
+        .unwrap();
+    let kept = f.work.path().join("nota (local).md");
+    std::fs::write(&kept, b"previous copy").unwrap();
+    drop(f.svc);
+    let mut restarted = WorkspaceService::with_data_dir(f._data.path()).unwrap();
+    restarted.restore_last_workspace().unwrap();
+
+    let listed = restarted.missing_note_drafts(workspace).unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].note_id, opened.note_id);
+    assert_eq!(listed[0].path, opened.path);
+    let copy = restarted
+        .recover_missing_note_draft(workspace, opened.note_id)
+        .unwrap();
+    assert_eq!(copy, rel("nota (local 2).md"));
+    let recovered = restarted.open_note(&copy).unwrap();
+    assert_eq!(recovered.text, text);
+    assert_ne!(recovered.note_id, opened.note_id);
+    assert_eq!(
+        std::fs::read(f.work.path().join(copy.as_str())).unwrap(),
+        text.as_bytes()
+    );
+    assert_eq!(std::fs::read(&kept).unwrap(), b"previous copy");
+    assert!(!original.exists());
+    assert!(restarted.list_drafts().unwrap().is_empty());
+}
+
+#[test]
+fn stale_recovery_refuses_a_returned_original_and_leaves_the_draft() {
+    let mut f = setup();
+    let opened = f.svc.open_note(&rel("nota.md")).unwrap();
+    let workspace = f.svc.workspace_id().unwrap();
+    let original = f.work.path().join("nota.md");
+    std::fs::remove_file(&original).unwrap();
+    f.svc
+        .write_draft(
+            opened.note_id,
+            "retained",
+            1,
+            &opened.base_rev,
+            DraftReason::Conflict,
+        )
+        .unwrap();
+    assert_eq!(f.svc.missing_note_drafts(workspace).unwrap().len(), 1);
+    assert!(matches!(
+        f.svc
+            .recover_missing_note_draft(notes_model::WorkspaceId::new(), opened.note_id),
+        Err(CoreError::NoWorkspace)
+    ));
+
+    std::fs::write(&original, b"original restored elsewhere").unwrap();
+    assert!(matches!(
+        f.svc.recover_missing_note_draft(workspace, opened.note_id),
+        Err(CoreError::AlreadyExists { .. })
+    ));
+    assert_eq!(
+        std::fs::read(&original).unwrap(),
+        b"original restored elsewhere"
+    );
+    assert!(!f.work.path().join("nota (local).md").exists());
+    assert!(f.svc.missing_note_drafts(workspace).unwrap().is_empty());
+    assert_eq!(f.svc.list_drafts().unwrap().len(), 1);
+}
+
+#[test]
+fn a_missing_parent_recovers_to_the_workspace_root() {
+    let mut f = setup();
+    let parent = f.work.path().join("folder");
+    std::fs::create_dir(&parent).unwrap();
+    std::fs::write(parent.join("child.md"), b"original").unwrap();
+    let opened = f.svc.open_note(&rel("folder/child.md")).unwrap();
+    let workspace = f.svc.workspace_id().unwrap();
+    std::fs::remove_dir_all(&parent).unwrap();
+    f.svc
+        .write_draft(
+            opened.note_id,
+            "retained",
+            1,
+            &opened.base_rev,
+            DraftReason::Exit,
+        )
+        .unwrap();
+
+    let copy = f
+        .svc
+        .recover_missing_note_draft(workspace, opened.note_id)
+        .unwrap();
+    assert_eq!(copy, rel("child (local).md"));
+    assert_eq!(
+        std::fs::read(f.work.path().join(copy.as_str())).unwrap(),
+        b"retained"
+    );
+    assert!(!parent.exists());
+}
+
+#[test]
+fn a_failed_draft_copy_keeps_the_draft_and_allows_retry() {
+    let mut f = setup();
+    let opened = f.svc.open_note(&rel("nota.md")).unwrap();
+    let workspace = f.svc.workspace_id().unwrap();
+    let original = f.work.path().join("nota.md");
+    std::fs::remove_file(&original).unwrap();
+    f.svc
+        .write_draft(
+            opened.note_id,
+            "retained",
+            1,
+            &opened.base_rev,
+            DraftReason::Conflict,
+        )
+        .unwrap();
+    let blocked = f.work.path().join(".notes-create-nota (local).md.tmp");
+    std::fs::create_dir(&blocked).unwrap();
+
+    assert!(f
+        .svc
+        .recover_missing_note_draft(workspace, opened.note_id)
+        .is_err());
+    assert!(!f.work.path().join("nota (local).md").exists());
+    assert_eq!(f.svc.missing_note_drafts(workspace).unwrap().len(), 1);
+
+    std::fs::remove_dir(blocked).unwrap();
+    let copy = f
+        .svc
+        .recover_missing_note_draft(workspace, opened.note_id)
+        .unwrap();
+    assert_eq!(
+        std::fs::read(f.work.path().join(copy.as_str())).unwrap(),
+        b"retained"
+    );
+    assert!(!original.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn recovery_uses_a_portable_fallback_for_long_and_nonportable_names() {
+    let mut f = setup();
+    let workspace = f.svc.workspace_id().unwrap();
+    let occupied = f.work.path().join("Tura Notes (local).md");
+    std::fs::write(&occupied, b"existing copy").unwrap();
+
+    let originals = [
+        (format!("{}.md", "x".repeat(252)), "Tura Notes (local 2).md"),
+        ("Notes: client.md".into(), "Tura Notes (local 3).md"),
+    ];
+    for (name, expected) in originals {
+        let original = f.work.path().join(&name);
+        std::fs::write(&original, b"original").unwrap();
+        let opened = f.svc.open_note(&rel(&name)).unwrap();
+        std::fs::remove_file(&original).unwrap();
+        f.svc
+            .write_draft(
+                opened.note_id,
+                "retained",
+                1,
+                &opened.base_rev,
+                DraftReason::Conflict,
+            )
+            .unwrap();
+
+        let copy = f
+            .svc
+            .recover_missing_note_draft(workspace, opened.note_id)
+            .unwrap();
+        assert_eq!(copy, rel(expected));
+        assert_eq!(
+            std::fs::read(f.work.path().join(expected)).unwrap(),
+            b"retained"
+        );
+        assert!(!original.exists());
+    }
+    assert_eq!(std::fs::read(occupied).unwrap(), b"existing copy");
 }

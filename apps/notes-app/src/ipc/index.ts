@@ -333,6 +333,10 @@ export const draftWrite = (
   reason: DraftReason,
 ) => invoke<DraftInfo>("draft_write", { noteId, text, bufferVersion, baseRev, reason });
 export const draftList = () => invoke<DraftInfo[]>("draft_list");
+export const draftListMissingNotes = (workspace: WorkspaceId) =>
+  invoke<DraftInfo[]>("draft_list_missing_notes", { workspace });
+export const draftRecoverMissingNote = (workspace: WorkspaceId, noteId: NoteId) =>
+  invoke<RelPath>("draft_recover_missing_note", { workspace, noteId });
 export const draftResolve = (noteId: NoteId, choice: DraftChoice) =>
   invoke<OpenedNote>("draft_resolve", { noteId, choice });
 

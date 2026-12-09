@@ -1405,8 +1405,10 @@ impl WorkspaceService {
                 format!("{stem} (local {n}){ext}")
             };
             let rel = parent.join(&candidate)?;
-            if self.check_collision(&rel).is_ok() {
-                return Ok(rel);
+            match self.check_collision(&rel) {
+                Ok(()) => return Ok(rel),
+                Err(CoreError::AlreadyExists { .. }) => {}
+                Err(error) => return Err(error),
             }
         }
         Err(CoreError::AlreadyExists {

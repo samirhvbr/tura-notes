@@ -8,6 +8,17 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.25 - Recover drafts after their original notes are deleted
+
+Restarting with a deleted note left its draft in app data, but the usual
+recovery banner could not open the original. The workspace now lists drafts
+with missing originals and offers to save the exact text as a new note. A
+copy uses an available name and never recreates the original. A failed
+publication leaves the draft available for another attempt.
+
+Opened as pull request #156 under 1.12.23 and renumbered to 1.12.25 when it
+landed, because 1.12.23 had already shipped on master.
+
 ## 1.12.24 - Audit every tracked Cargo.lock, tools/updater-verify's included
 
 `tools/updater-verify`, the standalone program that checks updater signatures,

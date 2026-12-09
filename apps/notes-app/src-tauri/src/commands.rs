@@ -495,6 +495,20 @@ pub fn draft_list(app: State<'_, App>) -> R<Vec<DraftInfo>> {
 }
 
 #[tauri::command]
+pub fn draft_list_missing_notes(app: State<'_, App>, workspace: WorkspaceId) -> R<Vec<DraftInfo>> {
+    svc(&app)?.missing_note_drafts(workspace)
+}
+
+#[tauri::command]
+pub fn draft_recover_missing_note(
+    app: State<'_, App>,
+    workspace: WorkspaceId,
+    note_id: NoteId,
+) -> R<RelPath> {
+    svc(&app)?.recover_missing_note_draft(workspace, note_id)
+}
+
+#[tauri::command]
 pub fn draft_resolve(app: State<'_, App>, note_id: NoteId, choice: DraftChoice) -> R<OpenedNote> {
     svc(&app)?.resolve_draft(note_id, choice)
 }
