@@ -8,6 +8,17 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.27 - Report pending pages in Device Sync
+
+A scoped sync page can advance the cursor without containing any notes in the
+selected subfolder. When more pages remained and there was nothing to apply
+yet, the panel said Up to date. Keep the transfer pending while the saved
+checkpoint has more pages and tell the user how to continue. Transfer limits
+and explicit application are unchanged.
+
+Opened as pull request #154 under 1.12.25 and renumbered to 1.12.27 when it
+landed, because 1.12.25 had already shipped on master.
+
 ## 1.12.26 - Refresh quick-open results after external renames
 
 A full reconciliation used the number of visible files to invalidate the note
