@@ -8,6 +8,49 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.29 - Integrate the reviewed frontend updates #157, #160, #161 and #163 by regenerating the lock
+
+The last of the three commits of 1.12.29. #157, #160 and #161 each move one
+CodeMirror package and edit neighbouring lines of `package.json` and of the
+lock's root entry, so merging one makes the next conflict. The lock is
+regenerated from master with `npm install` of the four versions instead.
+
+`@codemirror/search` 6.7.3 (#157) fixes whole-word search returning a word that
+runs past the end of the search range, and a cross-line `RegExpCursor` with a
+filter function missing matches. Whole-word search in this editor is exactly
+that combination. `@codemirror/commands` 6.11.2 (#160) fixes
+`canUndoSelection` and `canRedoSelection`, which usually answered wrong; nothing
+here calls them. `@codemirror/view` 6.44.2 (#161) is the larger one. 6.44.0 fixes
+a selection landing in the wrong place when the editor is updated right after it
+takes focus, composition getting stuck when the browser never fires
+`compositionend`, wrapped lines left with wrong heights, stale height data after
+DOM changes, and dropped text on iOS when a change inserts a block element.
+6.44.1 fixes touch state after `touchcancel`, and 6.44.2 turns off logging that
+6.44.1 shipped enabled. It deprecates `EditorView.scrollMargins` in favour of
+`coveredMargins`; this code uses neither. Composition and the virtual keyboard
+are what milestone 0.4 still has to see on a device, so those fixes are in the
+build and not yet observed.
+
+`@vitejs/plugin-react` 6.3.1 (#163) is a development dependency. 6.2 adds
+`refreshInclude` and `refreshExclude`, 6.3 lets the React Compiler preset run
+under parallel Babel, and 6.3.1 lets the refresh runtime through Vite 8.4's
+`server.fs.strict: 'extended'`. It moves `@rolldown/pluginutils` from 1.0.1 to
+1.1.1, the version the pull request was reviewed with. `npm install` chose
+1.1.2, published since, and the lock entry was set back to 1.1.1, which both
+`@vitejs/plugin-react` (`^1.1.1`) and `rolldown` (`^1.0.0`) accept.
+
+Measured on the tree of this commit: `package.json` and `package-lock.json` equal
+master plus the union of #157, #158, #160, #161 and #163, compared package by
+package, plus `@tauri-apps/api` 2.13.0 and `@tauri-apps/plugin-dialog` 2.9.0 from
+the commit below. `npm ci` installs it and the notices are regenerated from it.
+The complete local gate passed all 47 steps in 4m21s on macOS arm64: native
+and Windows Clippy with warnings denied, 864 workspace tests, fresh RustSec and
+npm audits, and 455 frontend tests in 49 files under `vitest` 5.1.1 with the
+production build. Its full-disk step reports SKIPPED on Darwin, as on every
+macOS run, and runs in CI's `disk` job. Nothing in CI or in the gate runs the
+Tauri CLI, so `tauri info` was run by hand, and `@tauri-apps/cli` 2.13.0 is
+first exercised by the next minor release's build.
+
 ## 1.12.29 - Move Tauri to 2.13 in the crates and the npm packages together, as tauri-plugin-dialog 2.9.0 (#165) requires
 
 #165 looked like a plugin patch. The whole of `tauri-plugin-dialog` 2.9.0 is
