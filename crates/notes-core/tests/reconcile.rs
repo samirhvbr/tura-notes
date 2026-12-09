@@ -850,17 +850,7 @@ fn a_note_created_outside_the_app_is_findable_after_a_full_scan() {
 
     // Build the quick-open list, as the first Ctrl+P does. It is built in the
     // background (ADR-034), so the first call answers from a partial one.
-    let settled = |f: &mut Fixture, q: &str| {
-        let deadline = std::time::Instant::now() + Duration::from_secs(10);
-        loop {
-            let r = f.svc.quick_open(q, 20).unwrap();
-            if !r.building || std::time::Instant::now() > deadline {
-                return r;
-            }
-            std::thread::sleep(Duration::from_millis(5));
-        }
-    };
-    let before = settled(&mut f, "nota");
+    let before = settled_quick_open(&f.svc, "nota");
     assert!(
         before.matches.iter().any(|h| h.path.as_str() == "nota.md"),
         "the fixture note is there to begin with: {before:?}"
@@ -877,7 +867,7 @@ fn a_note_created_outside_the_app_is_findable_after_a_full_scan() {
         r.events
     );
 
-    let after = settled(&mut f, "de-fora");
+    let after = settled_quick_open(&f.svc, "de-fora");
     assert!(
         after
             .matches
@@ -960,4 +950,67 @@ fn the_platform_reports_a_birth_time_for_the_guard_to_use() {
         stat.born_ns.is_some(),
         "no birth time from this filesystem: the recycled-inode guard is inert here"
     );
+}
+
+fn settled_quick_open(service: &WorkspaceService, query: &str) -> notes_core::search::QuickOpen {
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        let answer = service.quick_open(query, 20).unwrap();
+        if !answer.building {
+            return answer;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "quick-open did not settle"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn quick_open_reflects_an_external_rename_after_a_full_scan() {
+    let mut f = setup();
+    let before = settled_quick_open(&f.svc, "nota");
+    assert!(before.matches.iter().any(|hit| hit.path == rel("nota.md")));
+    // This note has never been opened, so there is no registry identity to
+    // drive rename correlation. No watcher delivers hints in this fixture.
+    std::fs::rename(
+        f.work.path().join("nota.md"),
+        f.work.path().join("sub/prazo-final.md"),
+    )
+    .unwrap();
+    assert!(f.svc.reconcile_all(&[]).unwrap().events.is_empty());
+
+    let after = settled_quick_open(&f.svc, "prazo-final");
+    assert!(
+        after
+            .matches
+            .iter()
+            .any(|hit| hit.path == rel("sub/prazo-final.md")),
+        "{after:?}"
+    );
+    let previous = settled_quick_open(&f.svc, "nota");
+    assert!(
+        !previous
+            .matches
+            .iter()
+            .any(|hit| hit.path == rel("nota.md")),
+        "{previous:?}"
+    );
+}
+
+#[test]
+fn unchanged_attachments_do_not_restart_quick_open_after_full_scans() {
+    let mut f = setup();
+    std::fs::write(f.work.path().join("sub/anexo.pdf"), b"%PDF fake attachment").unwrap();
+    let before = settled_quick_open(&f.svc, "nota");
+    let walks = f.svc.quick_open_walks().unwrap();
+    assert_eq!(before.indexed, 2);
+
+    for _ in 0..3 {
+        assert!(f.svc.reconcile_all(&[]).unwrap().events.is_empty());
+        let after = settled_quick_open(&f.svc, "nota");
+        assert_eq!(after.indexed, before.indexed);
+        assert_eq!(f.svc.quick_open_walks().unwrap(), walks);
+    }
 }

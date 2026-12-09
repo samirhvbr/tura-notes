@@ -8,6 +8,17 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.26 - Refresh quick-open results after external renames
+
+A full reconciliation used the number of visible files to invalidate the note
+picker. An unopened note renamed outside the app could leave the old name in
+Ctrl+P, and unchanged attachments could trigger repeated walks. Compare the
+visible note paths already collected by reconciliation with the finished path
+index. An incomplete scan invalidates only when it sees an unindexed note.
+
+Opened as pull request #155 under 1.12.24 and renumbered to 1.12.26 when it
+landed, because 1.12.24 had already shipped on master.
+
 ## 1.12.25 - Recover drafts after their original notes are deleted
 
 Restarting with a deleted note left its draft in app data, but the usual
