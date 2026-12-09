@@ -8,6 +8,48 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.29 - Move Tauri to 2.13 in the crates and the npm packages together, as tauri-plugin-dialog 2.9.0 (#165) requires
+
+#165 looked like a plugin patch. The whole of `tauri-plugin-dialog` 2.9.0 is
+`rfd` 0.18 on `gtk` 0.19, "to be compatible with tauri 2.13", so taking it takes
+Tauri 2.13: `tauri` and its runtime 2.13.0, `tauri-build`, `-codegen`, `-macros`
+and `-plugin` 2.8.0, `tauri-utils` 2.11.0, `wry` 0.58.2, `tao` 0.38.0, `muda`
+0.22.2, `tray-icon` 0.27.0 and `tauri-plugin-fs` 2.8.0. On Linux it brings new
+bindings over the same system libraries: the GTK 3 crates from 0.18 to 0.19
+(`glib`, `gio`, `cairo-rs` and `pango` 0.22), `webkit2gtk` 2 to 3, `soup3` 0.9
+and `javascriptcore-rs` 2. They still link `webkit2gtk-4.1` 2.4 or newer, so the
+packages' system dependencies do not change. `tauri-plugin-fs` 2.8.0 moves its
+own watcher to `notify` 9, but only behind its `watch` feature, which nothing
+here enables. The lock still holds `notify` 8 alone, and #152 stays a decision
+of its own.
+
+The npm side moves in the same commit. The Tauri CLI refuses to build when a
+crate and its npm package differ in major or minor version, which is how 1.10.8
+broke `build-local.sh` until 1.10.10, and neither CI nor the gate runs the CLI.
+So `@tauri-apps/api` goes to 2.13.0 and `@tauri-apps/plugin-dialog` to 2.9.0,
+neither of which Dependabot had proposed yet, beside `@tauri-apps/cli` 2.13.0
+(#158). `tauri info` now lists `tauri` 2.13.0 with `@tauri-apps/api` 2.13.0 and
+`tauri-plugin-dialog` 2.9.0 with `@tauri-apps/plugin-dialog` 2.9.0, and no
+mismatch.
+
+The release notes, read against this code. The CLI adds an Arch `pacman` bundle
+to the `"all"` target; `tauri.conf.json` lists `deb` and `appimage` explicitly,
+so no new package appears. `linux-libxdo` becomes a no-op and `muda` stops
+emulating key presses for the Edit menu on Linux; that feature was never on here,
+and `libxdo` was never in the lock. The app now loads at `tauri://localhost/`,
+with a trailing slash, on macOS, iOS and Linux; nothing here compares that
+origin. The fixes that can reach us are a crash when the main-thread dispatcher
+context was dropped off the main thread, and a menu-event handler kept after its
+window closed. Tauri asks for Rust 1.92 and the dialog plugin for 1.94; the
+stable toolchain here is 1.100.
+
+The two unrelated edges the commit below sets back, `cssparser-macros` to
+`syn` 3 and `tempfile` to `getrandom` 0.4, return with this update and in
+#165's own lock; they stay where master has them. #165's own CI built and tested this graph on Ubuntu, on rolling Arch and for the
+Android core, and the local gate builds it for macOS. The window, the file
+dialogs and the menus on top of the new bindings are first seen in an installed
+build.
+
 ## 1.12.29 - Take the reviewed Rust updates outside Tauri: rustls 0.23.48, blake3 1.8.9, windows-sys 0.101
 
 Dependabot opened #157 to #165 on 07/12, and none could be merged as it stood.
