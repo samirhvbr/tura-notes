@@ -38,6 +38,10 @@ impl Clients {
     pub(crate) fn new() -> Result<Self> {
         // rustls-no-provider requires explicit process initialisation. A
         // provider already selected by the embedding process is left intact.
+        // The *ring* provider is deprecated since rustls 0.23.48 (no
+        // post-quantum key exchange); `notes-sync-client`'s `remote.rs` says
+        // why it stays.
+        #[expect(deprecated, reason = "ADR-046 keeps the ring provider")]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let build = |timeout: Duration| {
             Client::builder()

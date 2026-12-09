@@ -45,7 +45,7 @@ notify = { version = "8", default-features = false, features = ["macos_fsevent"]
 # which is what left `native_id` returning `None` on Windows at 0.1a
 # (`docs/DECISIONS-0.1a.md` D-24). Without them, identity correlation after an
 # external rename falls back to the content hash and mints a new `NoteId`.
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Storage_FileSystem",
 ] }

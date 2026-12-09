@@ -8,6 +8,61 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.29 - Take the reviewed Rust updates outside Tauri: rustls 0.23.48, blake3 1.8.9, windows-sys 0.101
+
+Dependabot opened #157 to #165 on 07/12, and none could be merged as it stood.
+All nine were red on `dependency advisories`, which 1.12.23 fixed on master after
+they were opened. The Rust ones and #157, #160 and #161 failed `contracts`,
+because a Dependabot branch cannot regenerate `THIRD-PARTY-NOTICES.md`. #164 did
+not compile. A merge from GitHub's button would also have moved master with no
+version and no Release (1.11.24). They land in 1.12.29 as three commits, one per
+subject, the way 1.12.22 took #144 to #151. This is the first: the three Rust
+updates that do not touch Tauri.
+
+`rustls` 0.23.48 (#164). 0.23.47 fixes a TLS 1.3 server that accepted early data
+without checking that `EndOfEarlyData` ended its record, another case of
+GHSA-2mjx-qc3c-rqvc. Everything here uses rustls as a client (the sync client,
+the AI transport, the updater through `reqwest`), so that path is not ours, but
+this is the version that carries the fix. 0.23.48 does two things that do reach
+us. It reorders the *ring* provider's classical key exchange to P-384, X25519,
+P-256, so our clients now offer P-384 first. And it deprecates
+`rustls::crypto::ring::default_provider()`, because *ring* has no post-quantum
+key exchange. With Clippy's warnings denied that is a compile error in
+`notes-sync-client` and `notes-ai`, and it is why #164 was red on
+`rust (ubuntu-latest)`. ADR-046 chose *ring*, and moving to aws-lc-rs would bring
+a C and CMake build to every target, Android and iOS among them, so both calls
+keep *ring* under `#[expect(deprecated)]` with the reason beside them. `expect`
+rather than `allow`, so the build says so the day the deprecation goes away or a
+change stops calling *ring*. A post-quantum provider is left as the owner's
+question.
+
+`blake3` 1.8.9 (#162) fixes out-of-bounds reads in the AVX2 and AVX-512
+assembly. The extra bytes were discarded, but a read past the buffer can crash
+when the next page is unmapped, and blake3 hashes the bytes of every note for
+the identity inventory.
+
+`windows-sys` 0.101 (#159) is the release in which every windows-rs crate took
+one version number, 74 to 101. `windows-sys` itself was regenerated for Rust
+2024 with updated linking, keeps its metadata baseline, and now asks for Rust
+1.85. The workspace declares it directly for `notes-fs`: file identity through
+`GetFileInformationByHandle`, the change time through
+`GetFileInformationByHandleEx`, the rename that refuses to replace through
+`MoveFileExW`, and the crash-test writer's
+`TerminateProcess` and `WaitForSingleObject`. All of it compiles unchanged, and
+Windows Clippy with warnings denied passes; a pull request's CI never builds
+Windows, so that was the check. The lock gains `windows-sys` 0.101.0 and
+`windows-link` 0.101.0 beside the 0.61 that the rest of the tree keeps, and
+nothing else. #159's lock also moved thirteen unrelated crates, among them
+`rustix`, `socket2`, `tempfile` and `muda`, from `windows-sys` 0.61.2 to 0.60.2,
+and both #159 and #164 moved `cssparser-macros` to `syn` 3 and `tempfile` to
+`getrandom` 0.4. None of those lines is taken, as in 1.12.22. A local
+`cargo update` re-resolves those last two edges as well, so they were set back
+by hand, and `cargo metadata --locked` accepts the result.
+
+Measured on the tree of this commit: the lock's package set equals master plus
+the union of #159, #162 and #164, and no edge of a package whose version did not
+change moved. The notices are regenerated from it.
+
 ## 1.12.28 - pre-push refuses a push that carries two versions, regenerated from repodocs 1.20.0
 
 `release.yml` publishes only the version `version.md` names, so a push with two

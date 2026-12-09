@@ -283,6 +283,13 @@ pub(crate) fn client(
 ) -> Result<Client> {
     // rustls-no-provider requires explicit process initialization. A provider
     // already selected by the embedding process is left intact.
+    //
+    // rustls 0.23.48 deprecated the *ring* provider because *ring* has no
+    // post-quantum key exchange. ADR-046 chose *ring*; moving to aws-lc-rs
+    // brings a C and CMake build to every target, Android and iOS included,
+    // and is a decision of its own. `expect` rather than `allow`, so the build
+    // says so the day the deprecation goes away or the provider changes.
+    #[expect(deprecated, reason = "ADR-046 keeps the ring provider")]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let mut builder = Client::builder()
         .no_proxy()
