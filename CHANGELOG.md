@@ -8,6 +8,31 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.24 - Fix the document status check that misread two documents on macOS
+
+`tools/doc-status.sh` reported `docs/PAIRING.md` and `docs/architecture-v1.md`
+as declaring no status on every run measured on a Mac, although both declare one
+in their first lines. The script runs under `set -o pipefail`, and
+`head -8 | grep -q` lets `grep` exit on its first match while `head` may still be
+writing. `head` then dies of SIGPIPE, exit 141, and the pipeline fails as if
+nothing had matched. Whether `head` loses that race depends on timing: on macOS
+those two files lost it every time, and on Linux, where CI runs the gate, the
+step stayed green. So the local gate was red while the documents were correct.
+The 1.12.23 gate failed on it, and so did unchanged master. `grep` now reads the
+whole input and discards its output, so `head` always finishes.
+
+The one other `| grep -q` under `pipefail` in the gate, the Windows-target check
+in `tools/check.sh`, cannot fail this way: losing the race there only re-runs
+`rustup target add`, which succeeds when the target is already installed.
+
+Measured: five runs in a row pass on macOS arm64. With the status line of
+`docs/PAIRING.md` removed, the check still fails and names that file.
+
+A correction to the 1.12.23 entry, which is not rewritten: that gate ran 47 steps,
+not 49, and 46 of them passed, not 48. The gate's own summary line says 47. The 49
+came from counting the `== ` lines of its log, and `tools/byte-preservation.sh`
+prints two such lines of its own.
+
 ## 1.12.23 - Clear the nightly advisories: serde_json 1.0.157, serde 1.0.230, pin-project-lite 0.2.19
 
 `dependency advisories` has been red on master since the nightly of 03/12, seven

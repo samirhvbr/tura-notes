@@ -21,7 +21,10 @@ cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORDS='ACTIVE|HISTORICAL|PROPOSED|DEPRECATED|NOT ADOPTED'
 missing=0
 while IFS= read -r file; do
-    if ! head -8 "$file" | grep -qE "\*\*Status:?\*?\*?:? *\`?($WORDS)\`?"; then
+    # No `grep -q`: it exits on the first match, and under `pipefail` a `head`
+    # still writing then dies of SIGPIPE (141) and fails the pipeline. macOS's
+    # `head` does, so a declared status read as missing there (1.12.24).
+    if ! head -8 "$file" | grep -E "\*\*Status:?\*?\*?:? *\`?($WORDS)\`?" >/dev/null; then
         echo "no status in the first lines of $file" >&2
         missing=1
     fi
