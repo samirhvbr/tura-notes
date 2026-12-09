@@ -8,6 +8,53 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.23 - Clear the nightly advisories: serde_json 1.0.157, serde 1.0.230, pin-project-lite 0.2.19
+
+`dependency advisories` has been red on master since the nightly of 03/12, seven
+nights, with no commit of ours since 02/12. The nights tell the story: from 03/12
+to 07/12 the only finding was `pin-project-lite` 0.2.17, yanked from crates.io;
+on 08/12 RUSTSEC-2026-0649 and RUSTSEC-2026-0650 joined it against `serde_json`
+1.0.154; on 09/12 RUSTSEC-2026-0659 did, together with the yanked `serde`,
+`serde_core` and `serde_derive` 1.0.229. The three advisories are dated 06/12.
+The rule in `.cargo/audit.toml` is a bump, never an ignore, so this is a bump.
+
+`serde_json` 1.0.157 fixes all three. RUSTSEC-2026-0650 is the one that reaches
+us: a value carrying the `$serde_json::private::RawValue` key bypasses the
+128-level nesting limit and can overflow the stack. That key is only special
+with the `raw_value` feature, which `axum` and `tauri` turn on, and
+`audit_subject` in `server/notes-server/src/api.rs` parses every `POST /v1/mcp`
+body into a `serde_json::Value`. So a client holding a valid credential could
+crash the server process with one request; the parse happens after
+authentication and rate limiting, not before. I did not reproduce it.
+RUSTSEC-2026-0649 needs a `RawValue` deserialized from a `Map`, and
+RUSTSEC-2026-0659 needs a map with `bool` keys; neither appears in our code.
+
+`serde`, `serde_core` and `serde_derive` go to 1.0.230, the next release after the
+yanked one. Every `pin-project-lite` from 0.2.14 to 0.2.18 is yanked too, so
+0.2.19 is the only version to go to. Each crate was moved with
+`cargo update -p <crate> --precise`, and the lock changes in those five entries
+only, version and checksum, 20 lines. `tools/updater-verify/Cargo.lock` carried
+`serde_json` 1.0.151 and the same yanked `serde`, and moves the same way; nothing
+in CI audits that lock, which is why nobody saw it. `THIRD-PARTY-NOTICES.md` is
+regenerated, and only the five version numbers change.
+
+Pull requests #154, #155 and #156 were opened as 1.12.23 to 1.12.25 on 02/12.
+They now need renumbering when they land.
+
+Measured: `cargo audit` through `tools/audit-rust.py` reports the three
+advisories and four yanked crates on master and nothing on this tree;
+`cargo audit` in `tools/updater-verify` goes from the same findings to none, and
+the verifier builds with `--locked`. The complete local gate ran 49 steps in
+6m24s on macOS arm64, from a cold build in a fresh worktree. 48 passed, among
+them native and Windows Clippy with warnings denied, 854 workspace tests with
+none failing and 11 ignored, the fresh RustSec and npm audits, and the frontend
+tests and build. The one that failed is `document status`, and it fails the same
+way on unchanged master on this Mac. Under `set -o pipefail`, `head -8 | grep -q`
+lets `grep` exit on its first match, `head` then dies of SIGPIPE (exit 141), and
+`docs/PAIRING.md` and `docs/architecture-v1.md` read as having no status when both
+declare one. It passes on Linux, where CI runs it. That fix is a subject of its
+own and is not in this commit.
+
 ## 1.12.22 - Integrate the reviewed Dependabot updates #144 to #151
 
 Dependabot opened #144 to #149 on 23/11 and #150 to #151 on 30/11, and none of
