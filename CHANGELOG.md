@@ -8,6 +8,46 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.13.0 - Move the file watcher to notify 9.0.0, with ADR-112 replacing D-12
+
+Dependabot opened #152 on 30/11 and it waited, because D-12 had chosen
+`notify` 8 over the 9 release candidate: this is the component that tells the
+app a file it holds has changed underneath it, and its behaviour on FSEvents
+and `ReadDirectoryChangesW` is the wrong thing to learn from a user's report.
+9.0.0 has been stable since 21/11, after nine release candidates, and the owner
+accepted it on 09/12 on the condition of an ADR and a CI run on Linux, macOS
+and Windows before it reached master. ADR-112 replaces the `notify` half of
+D-12, which now points to it; the debouncer half stands, and `watch.rs` keeps
+its own 200 ms debouncer.
+
+The update is one line of `Cargo.toml` (`"8"` to `"9"`, the same
+`macos_fsevent` feature, still no default features) and three packages in
+`Cargo.lock`: `notify` 9.0.0, `notify-types` 2.3.1 and a new crate,
+`xxhash-rust` 0.8.21 (BSL-1.0), which notify uses only in its poll watcher.
+`cargo update -p notify --precise 9.0.0` also re-pointed three unrelated edges
+(`syn`, `windows-sys`, `getrandom`); they were put back as on master and the
+lock checked with `cargo metadata --locked`. No line of `watch.rs` had to change
+for the update: it uses `recommended_watcher`, `watch`, `Event::paths` and an
+`if let` on `ErrorKind::Io`, all of which 9 keeps. Event paths now keep the
+registered path instead of the FSEvents canonical one, and the root this crate
+registers is already canonical, because `LocalFs` canonicalizes it on open.
+What else 8 to 9 changes for this code, read from both changelogs and the 9.0.0
+source, is written in ADR-112.
+
+Measured on this Mac: the `notes-fs` tests pass against 9.0.0, and so do the
+`notes-core` reconciliation tests that drive the real FSEvents watcher. The
+local gate passed 45 of its 47 steps, with 785 Rust tests passing. The two that
+failed fail the same way on master (`a20cb85`, `notify` 8.2.2) under the same
+load, with other sessions' builds keeping the load average between 10 and 16.
+`received_bytes_remain_pending_until_explicit_application` (`notes-sync-client`)
+treats the conditions it sets once as stale after 45 s, and under that load it
+took 50–54 s, against 2.93 s for all 47 tests of the binary in the 1.12.29 gate.
+The crash-loop self-test's stub writer was killed before it wrote in all 20
+rounds. Neither calls the watcher.
+**Not verified:** FSEvents and `ReadDirectoryChangesW` behaviour in the
+installed app. That is the owner's acceptance walk, and no acceptance line is
+marked here.
+
 ## 1.12.29 - Integrate the reviewed frontend updates #157, #160, #161 and #163 by regenerating the lock
 
 The last of the three commits of 1.12.29. #157, #160 and #161 each move one

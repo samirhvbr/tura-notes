@@ -337,6 +337,11 @@ to keep the same promise.
 
 ## D-12 — The debouncer is ours; `notify` 8, not the 9 release candidate
 
+> **Superseded on 09/12/2026, in 1.13.0, by
+> [ADR-112](decisions.md#adr-112--notify-9-replaces-8-the-debouncer-stays-ours)**:
+> `notify` 9.0.0 is stable and replaces 8.x. The debouncer half of this entry
+> stands, and ADR-112 restates it.
+
 **Decided.** `notes-fs/src/watch.rs` wraps `notify` 8.x with a 200 ms debouncer
 of about forty lines. `notify-debouncer-full` is not a dependency, and `notify`
 9 (a release candidate) is not either.

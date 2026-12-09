@@ -295,8 +295,8 @@ here, as MPL-2.0 section 3.2 requires.
 | Rust: `new_debug_unreachable` | 1.0.6 | MIT | https://github.com/mbrubeck/rust-debug-unreachable |
 | Rust: `nix` | 0.31.3 | MIT | https://github.com/nix-rust/nix |
 | Rust: `nom` | 8.0.0 | MIT | https://github.com/rust-bakery/nom |
-| Rust: `notify` | 8.2.2 | CC0-1.0 | https://github.com/notify-rs/notify.git |
-| Rust: `notify-types` | 2.1.0 | MIT OR Apache-2.0 | https://github.com/notify-rs/notify.git |
+| Rust: `notify` | 9.0.0 | CC0-1.0 | https://github.com/notify-rs/notify.git |
+| Rust: `notify-types` | 2.3.1 | MIT OR Apache-2.0 | https://github.com/notify-rs/notify.git |
 | Rust: `num` | 0.4.3 | MIT OR Apache-2.0 | https://github.com/rust-num/num |
 | Rust: `num-bigint` | 0.4.8 | MIT OR Apache-2.0 | https://github.com/rust-num/num-bigint |
 | Rust: `num-complex` | 0.4.6 | MIT OR Apache-2.0 | https://github.com/rust-num/num-complex |
@@ -593,6 +593,7 @@ here, as MPL-2.0 section 3.2 requires.
 | Rust: `x11` | 2.21.0 | MIT | https://github.com/AltF02/x11-rs.git |
 | Rust: `x11-dl` | 2.21.0 | MIT | https://github.com/AltF02/x11-rs.git |
 | Rust: `xattr` | 1.6.1 | MIT OR Apache-2.0 | https://github.com/Stebalien/xattr |
+| Rust: `xxhash-rust` | 0.8.21 | BSL-1.0 | https://github.com/DoumanAsh/xxhash-rust |
 | Rust: `yoke` | 0.8.3 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | Rust: `yoke-derive` | 0.8.2 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | Rust: `zbus` | 5.19.0 | MIT | https://github.com/z-galaxy/zbus/ |
@@ -12214,7 +12215,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### notify 8.2.2
+### notify 9.0.0
 
 ```text
 Creative Commons CC0 1.0 Universal
@@ -12260,7 +12261,7 @@ For these and/or other purposes and motivations, and without any expectation of 
      d. Affirmer understands and acknowledges that Creative Commons is not a party to this document and has no duty or obligation with respect to this CC0 or use of the Work.
 ```
 
-### notify-types 2.1.0
+### notify-types 2.3.1
 
 ```text
 Apache License
@@ -12466,7 +12467,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### notify-types 2.1.0
+### notify-types 2.3.1
 
 ```text
 Copyright (c) 2023 Notify Contributors
@@ -15097,7 +15098,7 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 ```
 
-### ryu 1.0.23
+### ryu 1.0.23, xxhash-rust 0.8.21
 
 ```text
 Boost Software License - Version 1.0 - August 17th, 2003

@@ -3695,3 +3695,76 @@ exchange can retire a clean connection if it used the
 shared alias. The user then selects the connection again. Tests cover blocked
 manual and shared sign-in paths, queued dispatch, credential replacement,
 connection failures and loopback protocol operations.
+
+## ADR-112 — `notify` 9 replaces 8; the debouncer stays ours
+
+**Status:** `ACCEPTED` · 09/12/2026 · the owner accepted `notify` 9.0.0
+(Dependabot pull request #152) on the condition of this ADR and a CI run on
+Linux, macOS and Windows before it reached master. Replaces the `notify` half
+of [D-12](DECISIONS-0.1b.md#d-12--the-debouncer-is-ours-notify-8-not-the-9-release-candidate),
+which points here. Implemented in 1.13.0.
+
+**Context.** D-12 chose `notify` 8 over the 9 release candidate because this
+is the component that tells the application a file it holds has changed
+underneath it, and its behaviour on FSEvents and `ReadDirectoryChangesW` is the
+wrong thing to learn from a user's bug report. 9.0.0 was released as stable on
+21/11/2026, after nine release candidates. Two things have changed on this side
+since D-12. Since 1.12.18 the macOS editor tick checks the open local note
+every 300 ms, so a late or lost FSEvents notice no longer delays an external
+edit to that note; the tree and the index still depend on the watcher. And
+reconciliation `stat`s and hashes before it believes an event, while the 5 s
+poll and the scan on focus run whether or not a watcher exists
+([ADR-027](#adr-027--not-being-able-to-watch-is-a-state-of-the-workspace-not-a-failure)),
+so a watcher that over- or under-reports costs latency, not a missed change.
+
+**Decision.** `notify` 9.0.0, with `notify-types` 2.3.1, the same
+`macos_fsevent` feature and no default features. The 200 ms debouncer in
+`notes-fs/src/watch.rs` stays ours, for the reasons D-12 gives:
+`notify-debouncer-full` is still not a dependency.
+
+**What 8 → 9 changes for this code**, read from the `notify` and `notify-types`
+changelogs and the 9.0.0 source:
+
+- The calls this crate makes compile unchanged: `recommended_watcher`, `watch`
+  with a `RecursiveMode`, `Event::paths`, and `ErrorKind::Io` behind an
+  `if let`. `ErrorKind` and `Error` are now `#[non_exhaustive]`; that breaks
+  exhaustive matches and struct literals, and there are none here.
+- Event paths keep the path that was registered instead of the canonical one
+  FSEvents reports. The root this crate registers comes from `LocalFs`, which
+  canonicalizes it on open, so `relativise` strips the same prefix as before.
+- On macOS an FSEvents stream that cannot be created or started is now
+  `WatchStartFailed` instead of `Generic`; on Windows a missing path is
+  `PathNotFound`. Both still classify as `Degraded::Unsupported`, with
+  `notify`'s own text.
+- macOS refuses more FSEvents roots than `RLIMIT_NOFILE` / 12 and reports
+  `MaxFilesWatch`. Only one root is watched there, recursively.
+- Windows uses one 64 KiB buffer per OS watch (16 KiB before), no longer polls
+  while idle, and delivers fatal read errors to the handler. Only one root is
+  watched there, recursively.
+- Most inotify fixes are about recursive watches, which Linux does not use here:
+  this crate installs one non-recursive watch per directory itself
+  (`docs/DECISIONS-0.1c.md` D-10).
+- The crate now needs Rust 1.91, and it brings one new package, `xxhash-rust`
+  0.8.21 (BSL-1.0), which only its poll watcher uses: compiled, not exercised.
+- Found while reading, and not new in 9: `notify` reports a full inotify table
+  (`ENOSPC` from `inotify_add_watch`) as `ErrorKind::MaxFilesWatch`, in 8 as in
+  9, while `classify()` recognized only a raw errno 28. A full table was
+  therefore counted as unreadable directories, and the `sysctl` that fixes it
+  was never shown. Corrected in the same version.
+
+**What is not verified.** CI runs the watcher tests on Linux, macOS and Windows,
+and the `notes-core` reconciliation tests drive the real watcher on each; they
+do not prove what an installed application sees from FSEvents or
+`ReadDirectoryChangesW` over days of use. That is confirmed only in the
+installed app, in the owner's acceptance walk, and no acceptance line is marked
+by this ADR.
+
+**Consequences.** A regression on one platform is undone by reverting the commit
+that changed `Cargo.toml` and `Cargo.lock`; the classifier fix is separate and
+works with 8 as well. The 300 ms tick on macOS, the 5 s poll and the scan on
+focus remain the safety net they were with 8.
+
+**Alternative if you disagree.** Wait for a 9.0.x, as the board's
+recommendation suggested, and keep 8 meanwhile. The cost is the one D-12 named
+in the other direction: a day comes when 8 stops receiving fixes, and the
+change then happens in a hurry.
