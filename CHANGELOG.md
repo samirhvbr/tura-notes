@@ -8,6 +8,34 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.24 - Audit every tracked Cargo.lock, tools/updater-verify's included
+
+`tools/updater-verify`, the standalone program that checks updater signatures,
+has its own `Cargo.lock`. `tools/audit-rust.py` audited only the workspace lock,
+so that one sat through the December advisories with `serde_json` 1.0.151 and the
+yanked `serde` 1.0.229, and neither CI nor the local gate said a word; 1.12.23
+found it by hand. The script now asks git for every tracked `Cargo.lock` and runs
+`cargo audit --deny warnings` on each, so a lock added later is covered without
+anyone listing it. Each extra lock is audited from its own directory with
+`--no-fetch`, reusing the advisory database the workspace audit has just fetched.
+
+Run from there, `cargo audit` does not read the workspace's `.cargo/audit.toml`.
+I checked by adding the three `serde_json` advisories to that ignore list: the
+audit from the verifier's directory still reported all three. So the exemptions
+written for the Tauri and `keyring` dependency trees do not quietly cover the
+verifier, which has none of its own. `docs/security.md` now says so. CI runs the
+same script, so the `dependency advisories` job covers the second lock from this
+commit on.
+
+Measured: the script passes on this tree, auditing 648 crates in the workspace
+lock and 14 in the verifier's. With the verifier's lock put back as it was in
+1.12.22, it fails and names RUSTSEC-2026-0649, -0650 and -0659 and the three
+yanked `serde` crates. The complete local gate passed all 47 steps in 4m22s on
+macOS arm64, `document status` included, with 854 workspace tests passing and
+11 ignored. After that run the extra lock's output label changed from `== <path>`,
+which reads like one of the gate's step headings, to `audit-rust: <path>`, and the
+script was run again on its own and passed.
+
 ## 1.12.24 - Fix the document status check that misread two documents on macOS
 
 `tools/doc-status.sh` reported `docs/PAIRING.md` and `docs/architecture-v1.md`

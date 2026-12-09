@@ -289,11 +289,14 @@ locked Rust dependencies and runs `npm audit --audit-level=high` for the
 frontend. The local gate runs the same checks.
 
 [`tools/audit-rust.py`](../tools/audit-rust.py) runs `cargo audit --deny warnings`
-against the full lockfile. Cargo records the optional `chrono` adapter from
-`serde_with` even when no workspace crate builds it. The script exempts only
-its maintenance advisory after `cargo tree` confirms that `chrono` is absent
-from the resolved graph across all targets and workspace features. If any
-target enables it, the advisory is checked again. [RustSec advisory](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)
+against every `Cargo.lock` that git tracks: the workspace's, and since 1.12.24
+also `tools/updater-verify`'s, which nothing audited before. Each other lock is
+audited from its own directory, so the workspace's `.cargo/audit.toml`
+exemptions do not apply to it. Cargo records the optional `chrono` adapter from
+`serde_with` even when no workspace crate builds it. For the workspace lock, the
+script exempts only that crate's maintenance advisory, after `cargo tree`
+confirms that `chrono` is absent from the resolved graph across all targets and
+workspace features. If any target enables it, the advisory is checked again. [RustSec advisory](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)
 
 ## 11. Incident response
 
