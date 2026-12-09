@@ -17,6 +17,15 @@ on:
         description: 'runner label for the movable Linux jobs, e.g. shvia-ci (empty: the CI_RUNNER variable, then GitHub)'
         required: false
         default: ''
+      # The nightly alert (ADR-113), for testing it on master. `none` leaves
+      # the issue alone, as every manual run did before. `report` treats this
+      # run as a nightly: red opens or comments, green closes. `drill` adds a
+      # job that fails on purpose, on Linux only, to exercise the red path.
+      alert:
+        description: 'nightly alert test on master: none, report (treat as a nightly) or drill (fail on purpose)'
+        type: choice
+        options: [none, report, drill]
+        default: none
 
 env:
   CARGO_TERM_COLOR: always
@@ -53,10 +62,14 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          ALERT: ${{ inputs.alert }}
         run: |
           full=false
           case "$EVENT" in
-            schedule|workflow_dispatch) full=true ;;
+            schedule) full=true ;;
+            # A drill of the nightly alert needs a failed job, not macOS and
+            # Windows (ADR-113).
+            workflow_dispatch) [ "$ALERT" = drill ] || full=true ;;
             # The version is the first semver in version.md; a minor ends in .0.
             push) v=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' version.md | head -1)
                   case "$v" in *.0) full=true ;; esac ;;
@@ -204,6 +217,7 @@ jobs:
           run "macOS build script"                      python3 tools/tests/test_build_local.py
           run "Windows build script"                    python3 tools/tests/test_build_windows.py
           run "crash loop refuses a writer that never wrote" python3 tools/tests/test_crash_loop.py
+          run "nightly alert opens, comments and closes" python3 tools/tests/test_nightly_alert.py
           run "the self-hosting guide matches the code" python3 tools/tests/test_selfhosting_doc.py
           run "the env report is not a hand-written IPC shape" python3 tools/tests/test_env_report.py
           run "the SHVIA diagnostic keeps no key" python3 tools/tests/test_shvia_diagnose.py
@@ -499,3 +513,43 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: check the shared core including SQLite for iOS
         run: cargo check --locked --target aarch64-apple-ios-sim -p notes-model -p notes-fs -p notes-markdown -p notes-index -p notes-core
+
+  # A job that fails on purpose, so the red path of the nightly alert can be
+  # exercised for real (`alert: drill` on a manual run of master, ADR-113).
+  alert-drill:
+    name: alert drill
+    if: github.event_name == 'workflow_dispatch' && inputs.alert == 'drill'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Failing on purpose: a drill of the nightly alert (ADR-113)."
+          exit 1
+
+  # The nightly alert (ADR-113). After every scheduled run, whatever the jobs
+  # above concluded, it opens the one `nightly-ci` issue or comments on it when
+  # this run or the latest scheduled crash-save-loop run failed, and closes it
+  # when both are green. The only job here that declares permissions, and the
+  # only one that may write issues; the rest keep the read-only default. Never
+  # on a push or a pull request, and never on a branch other than master.
+  nightly-alert:
+    name: nightly alert
+    needs: [plan, contracts, server-container, rust, disk, arch, frontend, crash, advisories, android-core, ios-core, alert-drill]
+    if: >-
+      always() && github.ref == 'refs/heads/master' &&
+      (github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && (inputs.alert == 'report' || inputs.alert == 'drill')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: open, comment or close the nightly issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ASSIGNEE: ${{ github.repository_owner }}
+        run: VERSION="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' version.md | head -1)" bash tools/nightly-alert.sh

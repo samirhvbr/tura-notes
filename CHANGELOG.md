@@ -8,6 +8,50 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.13.1 - A failed nightly CI run opens one GitHub issue, which closes itself once the nightly is green
+
+The scheduled CI stayed red for days three times with nobody knowing: 16 to
+22/10, 24 to 30/11 and 03 to 09/12, and each time the fix was a lockfile bump.
+The owner chose a GitHub issue as the notice (S22-02, ADR-113).
+
+A new last job of `ci.yml`, `nightly alert`, runs after every scheduled run
+whatever the other jobs concluded, and calls `tools/nightly-alert.sh`, which
+uses `gh` with the run's own token and no third-party action. It reads the
+failed jobs of this run and of the latest finished scheduled run of
+`crash.yml`. If either failed, it opens the one issue titled "Nightly CI is
+failing", labelled `nightly-ci` and assigned to the repository owner so GitHub
+notifies them, or comments on it when it is already open, naming each failed
+job and linking its run. When both are green it comments and closes the issue.
+
+It is the only job that declares permissions: `issues: write`, `actions: read`
+to list failed jobs (matrix legs included) and find the crash run, and
+`contents: read` for the checkout. The other jobs keep the repository's
+read-only default. `crash.yml` does not alert on its own because `ci.yml` also
+calls it on every push, and GitHub refuses to start a workflow whose nested job
+asks for more permission than its caller has; its failures are reported at
+06:17 with the rest.
+
+It runs only on `schedule` and on a manual run of master that asks for it with
+the new `alert` input: `report` treats the run as a nightly, and `drill` adds a
+job that fails on purpose and runs Linux only. A push, a pull request, a manual
+run without the input and any other branch never reach it. A drill runs the
+Linux jobs only: `plan` keeps macOS and Windows for the nightly, a minor and an
+ordinary manual run.
+
+`tools/tests/test_nightly_alert.py`, in the gate and in `contracts`, runs the
+script against a fake `gh` and checks its four decisions: open one labelled
+issue naming the failed jobs, comment instead on a second red night, report a
+red crash run while CI is green, and close the open issue on a green night while
+writing nothing otherwise. Three mutations of the script (ignore the open issue,
+never close, ignore the crash run) each fail it. Read against the real API
+without writing (`NIGHTLY_ALERT_DRY_RUN=1`), the script named
+`dependency advisories` as the failed job of the 09/12 nightly and wrote nothing
+for a green run. `ARCHITECTURE.md` §14 says a red night is now announced.
+
+The local gate passed all 48 steps on this tree, with 864 Rust tests. It carries
+1.13.0's `notify` 9, and with the machine less loaded the two steps that failed
+in 1.13.0's gate (the sync test's 45 s window and the crash-loop stub) passed.
+
 ## 1.13.0 - Recognize notify's MaxFilesWatch as a full inotify watch table
 
 Reading the `notify` 9 source for ADR-112 showed that `notify` reports a full

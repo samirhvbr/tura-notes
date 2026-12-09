@@ -3768,3 +3768,66 @@ focus remain the safety net they were with 8.
 recommendation suggested, and keep 8 meanwhile. The cost is the one D-12 named
 in the other direction: a day comes when 8 stops receiving fixes, and the
 change then happens in a hurry.
+
+## ADR-113 — A failed nightly opens one GitHub issue, and only the alert job may write issues
+
+**Status:** `ACCEPTED` · 09/12/2026 · the owner chose "an issue on GitHub" for
+the board question about the nightly (S22-02). Implemented in 1.13.1.
+
+**Context.** The scheduled CI stayed red for days three times with nobody
+knowing: 16 to 22/10, 24 to 30/11 and 03 to 09/12. Each time the fix was a
+lockfile bump, and in October the red hid three advisories that already had
+fixes. Nothing in `.github/workflows/` said anything when a nightly failed; the
+board's CI banner changes only when a session rewrites it. There are two
+nightlies: `ci.yml` at 06:17 UTC and `crash.yml` at 03:41 UTC.
+
+**Decision.** A job named `nightly alert` at the end of `ci.yml` runs after every
+scheduled run, whatever the other jobs concluded, and `tools/nightly-alert.sh`
+does the rest with `gh` and the run's own `GITHUB_TOKEN`, without any third-party
+action:
+
+- It reads the failed jobs of this run and of the latest finished scheduled run
+  of `crash.yml`.
+- If either failed, it opens the one issue titled *Nightly CI is failing* with
+  the label `nightly-ci`, assigned to the repository owner so GitHub notifies
+  them, or comments on it when it is already open. Each entry names the failed
+  jobs and links the runs.
+- If both are green and that issue is open, it comments and closes it.
+- The label is created on first use, so the repository needs no setup by hand.
+
+`tools/tests/test_nightly_alert.py`, in the gate and in `contracts`, runs the
+script against a fake `gh` and checks the four decisions: a red night opens one
+labelled issue naming the failed jobs, a second red night comments instead, a
+red crash night is reported while CI is green, and a green night closes the
+open issue and otherwise writes nothing.
+
+**Permissions.** Only this job declares any: `issues: write`, to open, comment
+and close; `actions: read`, to list the failed jobs of a run, matrix legs
+included, and to find the crash run; `contents: read`, to check out the script.
+Declaring them on the job sets every other scope to none for that job. No other
+job changes: they keep the repository default, which is read-only.
+
+**When it runs.** Only on `schedule`, and on a manual run of `master` whose
+`alert` input asks for it, for testing: `report` treats the run as a nightly,
+and `drill` adds a job that fails on purpose, on Linux only. A manual run
+without that input, a push and a pull request never reach it, and a run of any
+other branch never touches the issue.
+
+**Why crash.yml is read from ci.yml instead of alerting on its own.**
+`crash.yml` is also a reusable workflow that `ci.yml` calls on every push, and
+GitHub refuses to start a workflow whose nested job asks for more permission
+than its caller holds. This repository's default token is read-only, so an
+`issues: write` job inside `crash.yml` would stop CI on every push, or the
+caller would need the permission too. The cost is latency: a crash failure at
+03:41 is reported at 06:17 with the rest. If `ci.yml`'s own nightly stops
+running, nothing is reported, which is also how this was before.
+
+**Consequences.** The notice reaches the owner as a GitHub notification, the
+channel the Dependabot pull requests already use. A night that is red again
+adds a comment instead of a second issue, and a green night closes it. Closing
+the issue by hand while the nightly is still red only means the next red night
+opens a new one.
+
+**Alternative if you disagree.** Have each session check the last nightly at
+its start, with no workflow permission at all; the cost is that the notice comes
+only when someone opens a session.
