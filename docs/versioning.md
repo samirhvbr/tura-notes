@@ -215,8 +215,8 @@ silently omits every version pushed since.
 
 `release.yml` calls `release.sh --current`, and `--current` tags and publishes
 **the version `version.md` names now**, nothing below it. Push two version bumps
-in one `git push` and the lower one is never published. Measured twice in this
-repository:
+in one `git push` and the lower one is never published. Measured three times in
+this repository:
 
 - **`1.6.99` has no tag and no Release, and will not get one.** It was pushed on
   18/09 together with the version after it. The owner decided on 23/09 to accept
@@ -228,11 +228,22 @@ repository:
   next day and published by hand — `--current --ref <its commit>`, then
   `--current --ref origin/master` to put `Latest` back, because `--backfill`
   would also have published `1.6.99`.
+- **`1.12.25` and `1.12.26`** went in one push with `1.12.27` on 09/12, when
+  three pull requests were integrated at once, with this paragraph already
+  written. Both were published by hand minutes later, the same way as `1.7.5`.
 
 The workflow was deliberately left as it is. So the rule is on the pushing side:
 **push each version bump on its own.** Several commits may still share one
 version, pushed together, since only one number is involved; it is two numbers
 in one push that loses the lower one.
+
+**Since 1.12.28 the hook enforces it.** The third time showed that a rule kept by
+memory is not kept, so `pre-push` now refuses a push that carries more than one
+new version and prints the `git push origin <sha>:master` commands that push
+them one at a time, each up to the last commit of its version. The check was
+made in the fleet's hook, not in a copy of our own: it is
+[ADR-032 in samirhvbr/repodocs](https://github.com/samirhvbr/repodocs/blob/master/docs/decisions.md#adr-032--a-push-to-the-default-branch-carries-one-new-version-and-pre-push-refuses-two),
+released as repodocs `1.20.0`, and the hook here is regenerated from it.
 
 ---
 
@@ -248,12 +259,12 @@ git config core.hooksPath tools/git-hooks
 | Hook | What it checks | Why there |
 |---|---|---|
 | `commit-msg` | The subject matches `X.Y.Z - <comment>`, **and that `X.Y.Z` is the version the commit carries in `version.md`**; rejects Conventional Commits prefixes, vague and too-short comments; exempts a merge commit | It is the only moment the message exists and the commit does not |
-| `pre-push` | `version.md` against the remote default branch: rejects a duplicate, rejects a decrease | It is the only hook that sees the **remote** — and `commit-msg` provably does not run during a rebase, which is how duplicate versions get born |
+| `pre-push` | The `version.md` **of the commit being pushed** (not the working tree's) against the remote default branch: rejects a duplicate, rejects a decrease, rejects a push that carries more than one new version — and only when the push updates that branch | It is the only hook that sees the **remote** — and `commit-msg` provably does not run during a rebase, which is how duplicate versions get born |
 
 Two deliberate design choices, both load-bearing:
 
 - **`pre-push` runs no test suite.** A push that waits four minutes becomes
-  `--no-verify` the following week, and then the control is dead. It asks two
+  `--no-verify` the following week, and then the control is dead. It asks three
   questions about one line of one file.
 - **With no reachable remote it degrades with a warning, never a refusal.** A
   guard that blocks work when it cannot measure is a guard that gets switched

@@ -8,6 +8,37 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.12.28 - pre-push refuses a push that carries two versions, regenerated from repodocs 1.20.0
+
+`release.yml` publishes only the version `version.md` names, so a push with two
+version bumps leaves the lower one with no tag and no Release. This repository
+measured it three times. The third was `1.12.25` and `1.12.26`, pushed together
+with `1.12.27` earlier today while three pull requests were integrated, with the
+rule against it already written in `docs/versioning.md`; both were published by
+hand minutes later. The hook is the fleet's, and its marker means a change made
+only here would be erased by the next regeneration. So the check was made in
+`samirhvbr/repodocs`, as ADR-032, released there as `1.20.0` with a test that
+pushes for real against a local bare remote.
+
+`tools/git-hooks/pre-push` is regenerated from the `1.20.0` template with the
+stamp `fleet.sh` uses, `HOOK_ESCAPE_VAR="NOTES_NO_HOOK"`, and matches the
+template on every other line. Besides the new refusal, the regeneration brings a
+fleet change this copy had missed since 24/09 (repodocs `1.14.17`): the hook
+reads `version.md` from the commit being pushed, not from the working tree. A
+checkout sitting at an older version no longer refuses a correct push, and an
+uncommitted bump in the tree no longer lets a duplicate through. `CLAUDE.md`,
+`AGENTS.md` and `docs/versioning.md` describe the hook as it now is, and
+*One version per push* records the third measurement and that the hook now
+enforces the rule.
+
+Measured: repodocs' `tools/tests/pre-push-one-version.sh`, run against this copy,
+passes its seven cases: one version accepted; two commits sharing one version
+accepted; two versions refused with the remote unmoved; the refusal naming each
+version's last commit, and those pushes landing both; a topic branch passing
+through; a duplicate still refused. The complete local gate passed all 47 steps
+in 4m01s on macOS arm64, with 864 workspace tests passing. This push is the
+first one the new hook checks here.
+
 ## 1.12.27 - Report pending pages in Device Sync
 
 A scoped sync page can advance the cursor without containing any notes in the

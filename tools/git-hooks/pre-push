@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # repodocs:hook — generated from samirhvbr/repodocs and regenerated in place.
 # A copy without this line is the repository's own hook and is never overwritten.
-# pre-push — asks two questions about one line of one file, against the REMOTE.
+# pre-push — asks three questions about one line of one file, against the REMOTE.
 #
 # Why here: it is the only hook that sees origin/master. The commit-msg hook
 # provably does not run during a rebase, which is how duplicate versions get
@@ -40,13 +40,14 @@ refs_in="$(cat || true)"
 default_branch="$(git symbolic-ref --quiet --short "refs/remotes/$remote/HEAD" 2>/dev/null | sed "s|^$remote/||")"
 default_branch="${default_branch:-master}"
 
+pushed_sha=""
 if [ -n "$refs_in" ]; then
   touches_default=0
   while read -r local_ref local_sha remote_ref remote_sha; do
     [ -n "${remote_ref:-}" ] || continue
     [ "$remote_ref" = "refs/heads/$default_branch" ] || continue
     # An all-zero local sha is a deletion: nothing is being published.
-    case "${local_sha:-}" in *[!0]*) touches_default=1 ;; esac
+    case "${local_sha:-}" in *[!0]*) touches_default=1; pushed_sha="$local_sha" ;; esac
   done <<<"$refs_in"
 
   if [ "$touches_default" -eq 0 ]; then
@@ -76,20 +77,37 @@ if [ -d .continue ]; then
   fi
 fi
 
-if [ ! -f "$version_file" ]; then
-  echo "pre-push: WARNING — no $version_file at repo root; nothing to check." >&2
-  exit 0
+# The version is read from the COMMIT BEING PUSHED, not from the working tree.
+# The tree is whatever this checkout has on disk, and a push publishes a commit:
+# pushing 1.6.5 to master from a checkout sitting at 1.6.3 was refused on
+# 23/09/2026 (SHVIA-DESKTOP) although the commit it published carried the right,
+# higher number — and the same reading lets a duplicate through the other way
+# round, when the tree holds an uncommitted bump. With no stdin (the hook run by
+# hand) there is no pushed commit to read, and the working tree is the answer.
+if [ -n "$pushed_sha" ]; then
+  version_source="$version_file at ${pushed_sha:0:12} (the commit being pushed)"
+  if ! version_text="$(git show "$pushed_sha:$version_file" 2>/dev/null)"; then
+    echo "pre-push: WARNING — no $version_file in the commit being pushed; nothing to check." >&2
+    exit 0
+  fi
+else
+  version_source="$version_file in the working tree"
+  if [ ! -f "$version_file" ]; then
+    echo "pre-push: WARNING — no $version_file at repo root; nothing to check." >&2
+    exit 0
+  fi
+  version_text="$(cat "$version_file")"
 fi
 
 # The version is the FIRST semver in the file, whatever shape the file has:
 # a bare "1.0.0" and a markdown document both satisfy the rule (ADR-012). This
 # is the same reading tools/release.sh does, deliberately — two implementations
 # of one rule is how a rule ends up with two versions, one of them wrong.
-local_version="$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' "$version_file" | head -n 1)"
+local_version="$(printf '%s\n' "$version_text" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)"
 
 if [ -z "$local_version" ]; then
   echo "" >&2
-  echo "pre-push: REJECTED — no X.Y.Z version found in $version_file." >&2
+  echo "pre-push: REJECTED — no X.Y.Z version found in $version_source." >&2
   echo "  The file must contain a semver; the first one in it is the version." >&2
   echo "  See docs/versioning.md." >&2
   echo "" >&2
@@ -124,6 +142,7 @@ fi
 if [ "$local_version" = "$remote_version" ]; then
   echo "" >&2
   echo "pre-push: REJECTED — version $local_version is already on $default_branch." >&2
+  echo "  (read from $version_source)" >&2
   echo "  Bump $version_file in the same commit as the change." >&2
   echo "  Z = docs/adjustment · Y = new locked ADR or milestone · X = manual." >&2
   echo "  Rules: docs/versioning.md · bypass: $HOOK_ESCAPE_VAR=1" >&2
@@ -136,9 +155,42 @@ lower="$(printf '%s\n%s\n' "$local_version" "$remote_version" | sort -t. -k1,1n 
 if [ "$lower" = "$local_version" ]; then
   echo "" >&2
   echo "pre-push: REJECTED — version goes BACKWARD." >&2
-  echo "  local:  $local_version" >&2
+  echo "  pushed: $local_version   ($version_source)" >&2
   echo "  $default_branch: $remote_version" >&2
   echo "  Rebase onto $default_branch and bump above the remote version." >&2
+  echo "  Rules: docs/versioning.md · bypass: $HOOK_ESCAPE_VAR=1" >&2
+  echo "" >&2
+  exit 1
+fi
+
+# One version per push. The release workflow runs `release.sh --current`, which
+# tags and publishes the version the pushed commit names, and nothing below it.
+# A push that carries two version bumps leaves the lower one with no tag and no
+# Release, and nothing says so. tura-notes measured it three times: 1.6.99 on
+# 18/09/2026 (left as a gap, on purpose), 1.7.5 on 22/09, and 1.12.25 with
+# 1.12.26 on 09/12, each found after the push. Several commits sharing one
+# version still go together; it is two numbers in one push that loses one.
+#
+# The versions counted are the ones $version_file takes in the pushed commits
+# that change it, read the same way as above. The fix printed pushes each
+# version up to its last commit, oldest first, so each tag lands on the finished
+# state of its version, as `release.sh --backfill` would place it.
+tip="${pushed_sha:-HEAD}"
+bumps="$(git rev-list --reverse "$ref..$tip" -- "$version_file" 2>/dev/null | while read -r c; do
+  v="$(git show "$c:$version_file" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)"
+  [ -n "$v" ] && [ "$v" != "$remote_version" ] && printf '%s %s\n' "$v" "$c"
+done | awk '!seen[$1]++')"
+count="$(printf '%s\n' "$bumps" | grep -c . || true)"
+if [ "$count" -gt 1 ]; then
+  echo "" >&2
+  echo "pre-push: REJECTED — this push carries $count versions: $(printf '%s\n' "$bumps" | cut -d' ' -f1 | paste -sd' ' -)." >&2
+  echo "  The release workflow publishes only the one the pushed commit names, so" >&2
+  echo "  the others would get no tag and no Release. Push them one at a time:" >&2
+  printf '%s\n' "$bumps" | awk 'NR > 1 { print v, $2 } { v = $1 }' | while read -r v next; do
+    printf '    git push %s %s:%s   # %s\n' "$remote" "$(git rev-parse --short=12 "$next^")" "$default_branch" "$v" >&2
+  done
+  printf '    git push %s %s:%s   # %s\n' "$remote" "$(git rev-parse --short=12 "$tip")" "$default_branch" \
+    "$(printf '%s\n' "$bumps" | tail -n 1 | cut -d' ' -f1)" >&2
   echo "  Rules: docs/versioning.md · bypass: $HOOK_ESCAPE_VAR=1" >&2
   echo "" >&2
   exit 1
