@@ -281,9 +281,11 @@ are not writable from an unprivileged user namespace on this kernel; the ENOSPC
 suite does that trick for the disk, and it does not work here. What **is**
 asserted is the half that decides which sentence the user reads:
 `watch.rs::a_full_watch_table_is_told_apart_from_a_missing_path_and_names_the_sysctl`
-— errno 28 classifies as `WatchLimit` and its message carries
-`fs.inotify.max_user_watches`, errno 2 does not and must not offer a command
-that would not help. The behaviour behind it — keep the watches installed, count
+— `notify`'s `MaxFilesWatch`, which is how it reports inotify's `ENOSPC`, and a
+raw errno 28 both classify as `WatchLimit`, whose message on Linux carries
+`fs.inotify.max_user_watches`; errno 2 does not and must not offer a command
+that would not help. Until 1.13.0 only the raw errno was asserted, a shape
+`notify` never hands over, so the sentence could not reach a user. The behaviour behind it — keep the watches installed, count
 the remainder, do not demote — is code review, not a test.
 
 The tree was never the problem — it costs a millisecond on 21 000 directories,

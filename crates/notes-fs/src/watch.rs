@@ -484,18 +484,31 @@ fn relativise(root: &Path, path: &Path) -> Option<RelPath> {
     RelPath::parse(&parts.join("/")).ok()
 }
 
+/// What to tell the user when the watch table is full. Only Linux has a knob
+/// a user can turn; elsewhere `notify` reports the same kind for its own
+/// budgets (FSEvents roots per open-file limit), which no `sysctl` raises.
+#[cfg(target_os = "linux")]
+const WATCH_LIMIT: &str = "the kernel's inotify watch limit was reached; raise it with \
+                           `sysctl fs.inotify.max_user_watches=524288`";
+#[cfg(not(target_os = "linux"))]
+const WATCH_LIMIT: &str = "the operating system's file watch limit was reached";
+
 fn classify(e: &notify::Error) -> Degraded {
-    // `notify` reports the inotify limit as an ordinary I/O error; the errno is
-    // the only thing that distinguishes "this kernel has run out of watches"
-    // from "this path does not exist", and they need different sentences.
-    if let notify::ErrorKind::Io(io) = &e.kind {
-        if io.raw_os_error() == Some(28) {
-            return Degraded::WatchLimit(
-                "the kernel's inotify watch limit was reached; raise it with \
-                 `sysctl fs.inotify.max_user_watches=524288`"
-                    .into(),
-            );
-        }
+    // "This kernel has run out of watches" and "this path does not exist" need
+    // different sentences, and only the first carries a command that helps.
+    //
+    // `notify` reports a full inotify table (`ENOSPC` from
+    // `inotify_add_watch`) as `MaxFilesWatch`, not as the errno: in 8 as in 9.
+    // Until 1.13.0 this matched only the raw errno 28, so a real full table was
+    // counted as unreadable directories and the `sysctl` was never shown. The
+    // errno arm stays for an error that reaches us unmapped.
+    let full = match &e.kind {
+        notify::ErrorKind::MaxFilesWatch => true,
+        notify::ErrorKind::Io(io) => io.raw_os_error() == Some(28),
+        _ => false,
+    };
+    if full {
+        return Degraded::WatchLimit(WATCH_LIMIT.into());
     }
     Degraded::Unsupported(e.to_string())
 }
@@ -558,11 +571,14 @@ mod tests {
 
     /// The one sentence a user can act on.
     ///
-    /// `notify` reports the exhausted watch table as an ordinary I/O error, so
-    /// the errno is the only thing separating "this kernel has run out of
-    /// watches" — which a `sysctl` fixes — from "this path does not exist",
-    /// which it does not. Getting that wrong costs the user the one instruction
-    /// that would have helped, so it is asserted rather than assumed.
+    /// "This kernel has run out of watches", which a `sysctl` fixes on Linux,
+    /// and "this path does not exist", which nothing fixes, need different
+    /// sentences. Getting that wrong costs the user the one instruction that
+    /// would have helped, so it is asserted rather than assumed.
+    ///
+    /// `MaxFilesWatch` is the shape a real full table arrives in: `notify` maps
+    /// inotify's `ENOSPC` to it before the error reaches us. Until 1.13.0 only
+    /// the raw errno was asserted, which is a shape `notify` never hands over.
     ///
     /// The **behaviour** on a full table — degrade only the excess, keep the
     /// watches already installed — is not exercised anywhere: this machine's
@@ -571,17 +587,22 @@ mod tests {
     /// kernel. `ACCEPTANCE-0.1b.md` §6 records that as not verified.
     #[test]
     fn a_full_watch_table_is_told_apart_from_a_missing_path_and_names_the_sysctl() {
+        let full = notify::Error::new(notify::ErrorKind::MaxFilesWatch);
         let enospc = notify::Error::io(std::io::Error::from_raw_os_error(28));
-        match classify(&enospc) {
-            Degraded::WatchLimit(m) => {
-                assert!(
+        for error in [&full, &enospc] {
+            match classify(error) {
+                Degraded::WatchLimit(m) if cfg!(target_os = "linux") => assert!(
                     m.contains("fs.inotify.max_user_watches"),
                     "the message carries the command that fixes it: {m}"
-                );
+                ),
+                Degraded::WatchLimit(m) => assert!(
+                    !m.contains("sysctl"),
+                    "no sysctl to offer outside Linux: {m}"
+                ),
+                other => panic!("{error:?} must be the watch limit, got {other:?}"),
             }
-            other => panic!("ENOSPC must be the watch limit, got {other:?}"),
+            assert!(is_watch_limit(error), "and the walk stops adding on it");
         }
-        assert!(is_watch_limit(&enospc), "and the walk stops adding on it");
 
         let missing = notify::Error::io(std::io::Error::from_raw_os_error(2));
         assert!(

@@ -8,6 +8,27 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.13.0 - Recognize notify's MaxFilesWatch as a full inotify watch table
+
+Reading the `notify` 9 source for ADR-112 showed that `notify` reports a full
+inotify table, `ENOSPC` from `inotify_add_watch`, as `ErrorKind::MaxFilesWatch`,
+and that 8.2.2 already did. `classify()` in `watch.rs` recognized only a raw
+errno 28. On a Linux machine with the default `max_user_watches` and a large
+workspace, the per-directory walk therefore counted every directory past the
+limit as unreadable, kept calling `inotify_add_watch` for each of them instead
+of stopping, and the status never showed the `sysctl` that fixes it. The test
+built the raw errno by hand, which is a shape `notify` never hands over, so it
+passed throughout.
+
+`classify()` now treats `MaxFilesWatch` and the raw errno alike. The message
+names the `sysctl` on Linux only: `notify` also reports `MaxFilesWatch` for the
+FSEvents root budget on macOS, where no `sysctl` raises it. The test asserts
+`MaxFilesWatch` first; with the old `classify()` restored it fails with
+`Unsupported("OS file watch limit reached.")`. `ARCHITECTURE.md` §8 and
+`ACCEPTANCE-0.1b.md` §6 said the sentence reached the UI; they now say how.
+**Not verified:** a real full table. The inotify sysctls cannot be lowered from
+an unprivileged session on the machines this runs on, as §6 already records.
+
 ## 1.13.0 - Move the file watcher to notify 9.0.0, with ADR-112 replacing D-12
 
 Dependabot opened #152 on 30/11 and it waited, because D-12 had chosen

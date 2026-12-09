@@ -673,6 +673,10 @@ The UI never waits on reconciliation to open or edit a note.
 
 `inotify` limits: on `ENOSPC` from `max_user_watches`, the watcher degrades to
 poll for that workspace and the UI says so with the `sysctl` to raise it.
+`notify` hands that `ENOSPC` over as `ErrorKind::MaxFilesWatch`, not as the
+errno, and the classifier in `watch.rs` recognizes both; until 1.13.0 it looked
+only for the errno, so a full table was counted as unreadable directories and
+the `sysctl` never reached the UI.
 **Not being able to watch is a state of the workspace rather than a failure of
 the call**: `FileSystem::watch()` returns a `Watch` carrying an optional
 `degraded` reason, never an `Err`, so a backend with no watcher opens normally
