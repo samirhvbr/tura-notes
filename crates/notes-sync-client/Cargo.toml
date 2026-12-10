@@ -16,9 +16,19 @@ blake3.workspace = true
 fd-lock.workspace = true
 tempfile.workspace = true
 base64 = "0.23"
-# SHA-256 and the system random source for the pairing flow (ADR-105): `ring` is
-# already in the build through the TLS provider, so nothing new is linked.
+# SHA-256 and the system random source for the pairing flow (ADR-105). Not TLS:
+# since ADR-114 the TLS provider is aws-lc-rs, and the application links `ring`
+# anyway, through `tauri-plugin-updater`.
 ring = "0.17"
 thiserror.workspace = true
+# `rustls-no-provider`, with the provider named in `remote::tls_config`: reqwest's
+# own `rustls` feature would take the process default first, and that is what
+# ADR-114 stops depending on.
 reqwest = { version = "=0.13.5", default-features = false, features = ["blocking", "json", "rustls-no-provider"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+# The verifier reqwest uses, the same version, built here with the named provider.
+rustls-platform-verifier = "0.7"
+
+[dev-dependencies]
+# The test installs *ring* as the process default first, as the updater does.
+rustls = { version = "0.23", default-features = false, features = ["ring"] }

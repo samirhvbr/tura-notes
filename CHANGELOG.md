@@ -8,6 +8,74 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.0 - The sync client and the assistant name aws-lc-rs for TLS and offer X25519MLKEM768 first
+
+`rustls` 0.23.48 deprecated its *ring* provider because *ring* has no
+post-quantum key exchange, and 1.12.29 kept it under `#[expect(deprecated)]`
+while the owner decided. The owner answered on 10/12: move to aws-lc-rs. ADR-114
+records how, and amends ADR-046, which had chosen *ring*.
+
+Both network clients, Device sync and the AI assistant, now build their own
+`rustls::ClientConfig` with aws-lc-rs named and hand it to reqwest through
+`tls_backend_preconfigured`. They no longer install a process default. The two
+`#[expect(deprecated)]` are gone, and so are the comments that said ADR-046 keeps
+*ring*. Naming the provider matters more than choosing it. rustls keeps one
+default provider per process, the first to install one wins, and our clients
+installed theirs with `let _ =`, which swallows the refusal. `tauri-plugin-updater`
+installs *ring* when it finds none. So which part of the application started
+first decided what every connection offered, and nothing would have said so.
+Installing aws-lc-rs at the top of `main` instead, the other option, would work
+only for as long as that line stayed first, and no test in a client's own crate
+can see a `main`.
+
+The rest of the configuration is what reqwest 0.13.5 built for itself: the
+platform's verifier (`rustls-platform-verifier` 0.7, the version reqwest already
+used), the sync client's selected trust anchor added to it, TLS 1.2 and 1.3, and
+`http/1.1` as the only ALPN. One difference: a trust anchor file that holds no
+certificate is now refused, where reqwest silently trusted the platform alone.
+The updater keeps the default it finds, now *ring*, for the feed and the update
+it verifies with minisign: public files, where a post-quantum exchange has no
+secret to protect. *ring* stays in the binary through the updater and through the
+pairing flow's `ring::digest` and `ring::rand`, which are not TLS.
+
+One test in each crate catches the regression nobody would see: it installs
+*ring* as the process default first, as the updater does, reads the ClientHello
+on a local listener with rustls' `Acceptor`, and asserts that X25519MLKEM768 is
+the first group offered. Proved both ways: with the client back on the process
+default, and with *ring* named, both tests fail with secp384r1 first.
+
+Measured:
+
+- **Lock:** five new packages, 640 to 645: `aws-lc-rs` 1.19.0 and `aws-lc-sys`
+  0.47.0, and the build dependencies `cmake` 0.1.58, `fs_extra` 1.3.0 and
+  `jobserver` 0.1.35. `THIRD-PARTY-NOTICES.md` is regenerated and gains the two
+  that ship. Every licence term is on the allowlist, which does not change:
+  `aws-lc-sys`'s `LICENSE` puts the OpenSSL-derived code under Apache-2.0, and for
+  Jitter Entropy, dual BSD and GPLv2, Amazon elects BSD-3-Clause.
+- **Release binary**, macOS arm64, `tauri build --no-bundle` into a fresh target
+  directory each time: 14,861,952 to 15,712,816 bytes, +831 KiB or 5.7%.
+- **Clean build**, the same two builds: 99 s to 104 s on the wall clock (cargo's
+  own figure, 1 min 36 s to 1 min 41 s), compiling 380 crates instead of 375, at
+  a load average of 9.4 to 16.5 before and 6.8 to 13.9 after. AWS-LC compiled
+  with neither CMake nor NASM installed.
+- **A real handshake** with `samirhv.com.br`, behind Cloudflare, on 10/12 at 15:06
+  UTC: the handshake only, closed with close_notify, no request sent. *ring*
+  offered secp384r1, X25519 and secp256r1 and negotiated **X25519**. aws-lc-rs
+  offered X25519MLKEM768 first and negotiated **X25519MLKEM768**. Both used TLS 1.3
+  with `TLS13_AES_256_GCM_SHA384`. The probe was a scratch program outside the
+  repository, on this lock's `rustls`, `aws-lc-rs`, `aws-lc-sys` and `ring`, with
+  the same configuration as `tls_config`.
+- **Other targets, here:** the core and the sync client check for the iOS
+  simulator, AWS-LC included, and clippy passes on both clients for
+  `x86_64-pc-windows-gnu`. Windows with MSVC, where rustls switches on AWS-LC's
+  prebuilt NASM objects, and the four Android ABIs are CI's to confirm.
+
+The complete local gate passed 48 of 48 steps in 2 min 43 s on macOS arm64, with
+867 workspace tests passing and 11 ignored, at a load average of 6.1 to 7.9. The
+first run, at 5.6 to 21.1, failed only `cargo fmt` on the two new functions.
+
+Not seen: a link and a handshake on an iPhone or an Android device.
+
 ## 1.13.6 - The gate's Windows clippy checks the application too, the only build on this Mac that is not macOS
 
 The local gate runs clippy natively, which on this Mac means macOS, and for

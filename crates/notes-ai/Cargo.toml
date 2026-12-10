@@ -10,9 +10,15 @@ thiserror.workspace = true
 # The same pinned client and TLS stack as `notes-sync-client`, for the same
 # reason: one HTTP stack in the application, with redirects off and no
 # platform proxy surprises (ADR-100 keeps every call in Rust).
+# The provider is aws-lc-rs, named in `transport::tls_config` (ADR-114).
 reqwest = { version = "=0.13.5", default-features = false, features = ["blocking", "json", "rustls-no-provider"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+rustls-platform-verifier = "0.7"
 # The system keychain: Keychain on macOS, Credential Manager on Windows, the
 # Secret Service on Linux (over D-Bus in pure Rust, so no system library is
 # needed to build). ADR-100: a key is never written to a file.
 keyring = "4"
+
+[dev-dependencies]
+# The test installs *ring* as the process default first, as the updater does.
+rustls = { version = "0.23", default-features = false, features = ["ring"] }

@@ -7,11 +7,13 @@ use reqwest::{
     blocking::{Client, Response},
     Url,
 };
+use rustls::pki_types::{pem::PemObject, CertificateDer};
 use serde::{Deserialize, Serialize};
 use std::{
     io::Read,
     net::{IpAddr, SocketAddr, ToSocketAddrs},
     path::Path,
+    sync::Arc,
     time::Duration,
 };
 use ts_rs::TS;
@@ -281,33 +283,83 @@ pub(crate) fn client(
     addresses: &[SocketAddr],
     ca_file: Option<&Path>,
 ) -> Result<Client> {
-    // rustls-no-provider requires explicit process initialization. A provider
-    // already selected by the embedding process is left intact.
-    //
-    // rustls 0.23.48 deprecated the *ring* provider because *ring* has no
-    // post-quantum key exchange. ADR-046 chose *ring*; moving to aws-lc-rs
-    // brings a C and CMake build to every target, Android and iOS included,
-    // and is a decision of its own. `expect` rather than `allow`, so the build
-    // says so the day the deprecation goes away or the provider changes.
-    #[expect(deprecated, reason = "ADR-046 keeps the ring provider")]
-    let _ = rustls::crypto::ring::default_provider().install_default();
-    let mut builder = Client::builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .retry(reqwest::retry::never())
-        .connect_timeout(Duration::from_secs(10))
-        .timeout(Duration::from_secs(30))
-        .resolve_to_addrs(host, addresses);
+    let mut roots = vec![];
     if let Some(path) = ca_file {
         let meta = std::fs::metadata(path).map_err(|_| Error::Invalid)?;
         if !meta.is_file() || meta.len() > 64 * 1024 {
             return Err(Error::Invalid);
         }
         let bytes = std::fs::read(path).map_err(|_| Error::Invalid)?;
-        let cert = reqwest::Certificate::from_pem(&bytes).map_err(|_| Error::Invalid)?;
-        builder = builder.tls_certs_merge([cert]);
+        roots = CertificateDer::pem_slice_iter(&bytes)
+            .collect::<std::result::Result<Vec<_>, _>>()
+            .map_err(|_| Error::Invalid)?;
+        // A selected trust anchor with no certificate in it is a mistake, not
+        // a request for the platform's roots alone.
+        if roots.is_empty() {
+            return Err(Error::Invalid);
+        }
     }
-    builder.build().map_err(|_| Error::Invalid)
+    Client::builder()
+        .tls_backend_preconfigured(tls_config(roots)?)
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never())
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(30))
+        .resolve_to_addrs(host, addresses)
+        .build()
+        .map_err(|_| Error::Invalid)
+}
+
+/// The TLS every connection to the server uses (ADR-114).
+///
+/// The crypto provider is aws-lc-rs, named here instead of taken from the
+/// process. rustls keeps one default provider per process, the first to install
+/// one wins and the others are refused without a sound, and the Tauri updater
+/// installs *ring* when it finds none. Taking the default would let the order in
+/// which the application starts its parts decide what this client offers. Named
+/// here, it offers X25519MLKEM768 first, whatever was installed before it.
+///
+/// The rest is what reqwest 0.13.5 builds for itself with `rustls-no-provider`:
+/// the platform's verifier, with a selected trust anchor added to it, TLS 1.2
+/// and 1.3, and `http/1.1` as the only ALPN, because this client is built
+/// without HTTP/2. reqwest accepts the configuration only from the same `rustls`
+/// it was built against; a second `rustls` in the lock would make `build` fail,
+/// which every test that builds a client would show.
+fn tls_config(roots: Vec<CertificateDer<'static>>) -> Result<rustls::ClientConfig> {
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let verifier = if roots.is_empty() {
+        rustls_platform_verifier::Verifier::new(provider.clone()).map_err(|_| Error::Invalid)?
+    } else {
+        with_extra_roots(roots, provider.clone())?
+    };
+    let mut config = rustls::ClientConfig::builder_with_provider(provider)
+        .with_protocol_versions(rustls::ALL_VERSIONS)
+        .map_err(|_| Error::Invalid)?
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(verifier))
+        .with_no_client_auth();
+    config.alpn_protocols = vec![b"http/1.1".to_vec()];
+    Ok(config)
+}
+
+/// The platform's verifier also trusting `roots`. Android's verifier cannot take
+/// extra roots, and reqwest refused a trust anchor there too.
+#[cfg(any(all(unix, not(target_os = "android")), target_os = "windows"))]
+fn with_extra_roots(
+    roots: Vec<CertificateDer<'static>>,
+    provider: Arc<rustls::crypto::CryptoProvider>,
+) -> Result<rustls_platform_verifier::Verifier> {
+    rustls_platform_verifier::Verifier::new_with_extra_roots(roots, provider)
+        .map_err(|_| Error::Invalid)
+}
+
+#[cfg(not(any(all(unix, not(target_os = "android")), target_os = "windows")))]
+fn with_extra_roots(
+    _: Vec<CertificateDer<'static>>,
+    _: Arc<rustls::crypto::CryptoProvider>,
+) -> Result<rustls_platform_verifier::Verifier> {
+    Err(Error::Invalid)
 }
 
 #[derive(Clone, Deserialize)]
@@ -862,6 +914,51 @@ mod http_tests {
             }
             server.join().unwrap();
         }
+    }
+
+    /// ADR-114: the client offers the post-quantum group first even when the
+    /// process default is *ring*, which is what `tauri-plugin-updater` installs
+    /// when it runs first. Before 1.14.0 the client took the process default.
+    #[test]
+    fn offers_x25519mlkem768_first_whatever_provider_the_process_installed() {
+        #[expect(deprecated, reason = "this is what tauri-plugin-updater installs")]
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let (address, hello) = client_hello();
+        let client = client("tura.test", &[address], None).unwrap();
+        let _ = client
+            .get(format!("https://tura.test:{}/", address.port()))
+            .send();
+        let groups = hello.join().unwrap();
+        assert_eq!(
+            groups.first(),
+            Some(&rustls::NamedGroup::X25519MLKEM768),
+            "{groups:?}"
+        );
+    }
+
+    /// Reads one TLS ClientHello and returns the key exchange groups it offers,
+    /// in the client's order, then drops the connection.
+    fn client_hello() -> (
+        std::net::SocketAddr,
+        std::thread::JoinHandle<Vec<rustls::NamedGroup>>,
+    ) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let handle = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut acceptor = rustls::server::Acceptor::default();
+            loop {
+                assert!(
+                    acceptor.read_tls(&mut stream).unwrap() > 0,
+                    "no ClientHello"
+                );
+                if let Some(accepted) = acceptor.accept().map_err(|(e, _)| e).unwrap() {
+                    let hello = accepted.client_hello();
+                    return hello.named_groups().unwrap_or_default().to_vec();
+                }
+            }
+        });
+        (address, handle)
     }
 
     /// One request, one canned reply, then the socket closes.

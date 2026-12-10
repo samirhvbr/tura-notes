@@ -1517,6 +1517,8 @@ needs a documented migration and recovery path. See SYNC-0.6.md and OpenAPI.
 
 **Status:** `ACCEPTED` · Implemented in 0.20.0; milestone 0.6 remains open.
 Explicit source application is added separately by ADR-047 in 0.20.1.
+**Amended by ADR-114 (1.14.0):** the TLS provider is aws-lc-rs, named by the
+client, no longer *ring*; the rest of the transport below stands.
 
 **Context.** The server inbox can store immutable revisions, but a device must
 survive offline edits and lost responses without regenerating UUIDs or treating
@@ -3831,3 +3833,105 @@ opens a new one.
 **Alternative if you disagree.** Have each session check the last nightly at
 its start, with no workflow permission at all; the cost is that the notice comes
 only when someone opens a session.
+
+
+## ADR-114 — The sync client and the assistant name aws-lc-rs for TLS, whatever the process installed
+
+**Status:** `ACCEPTED` · 10/12/2026 · the owner answered the board question
+`q_rustls_ring` with "Mudar para o aws-lc-rs". Implemented in 1.14.0. Amends
+ADR-046, which chose the *ring* provider.
+
+**Context.** `rustls` 0.23.48 deprecated `rustls::crypto::ring::default_provider()`
+because *ring* has no post-quantum key exchange, and 1.12.29 kept it under
+`#[expect(deprecated)]`. Two facts made the provider less of a choice than it
+looked. A process holds one default provider and the first install wins; both
+clients installed theirs with `let _ =`, which swallows the refusal.
+`tauri-plugin-updater` 2.14.1 installs *ring* when it finds no default
+(`src/updater.rs:579-581`), so whichever ran first decided for the whole process,
+and nothing would have said so. reqwest's own `rustls` feature is no way out: it
+takes the process default before its own aws-lc-rs.
+
+**Decision.** Option (a) of the two that were open: each client names its
+provider. `notes-sync-client` (`remote::tls_config`) and `notes-ai`
+(`transport::tls_config`) build their own `rustls::ClientConfig` with
+`rustls::crypto::aws_lc_rs::default_provider()` and hand it to reqwest through
+`tls_backend_preconfigured`. Neither installs a process default any more. The
+rest of the configuration is what reqwest 0.13.5 built for itself with
+`rustls-no-provider`:
+
+- the platform's verifier, `rustls-platform-verifier` 0.7, the version reqwest
+  already used;
+- for the sync client, a selected trust anchor added to that verifier. Android's
+  verifier cannot take extra roots, and reqwest refused there too. A trust anchor
+  file holding no certificate is now refused instead of silently trusting the
+  platform alone;
+- TLS 1.2 and 1.3, and `http/1.1` as the only ALPN, because the clients are built
+  without HTTP/2.
+
+The aws-lc-rs default in `rustls` 0.23.48 offers X25519MLKEM768, then secp384r1,
+X25519 and secp256r1. The `prefer-post-quantum` feature no longer has any effect
+in that release, so it is not named.
+
+**Why (a) and not (b).** Option (b) installs aws-lc-rs as the process default at
+the top of `main`, before the updater plugin is built, in the application and in
+the CLI. It is two lines, and it moves the updater too. But the property would
+hold only while those lines stay first in two `main`s, and a test in the crate
+that owns a client cannot see a `main`. The regression asked to be caught, a
+change in start-up order, would pass every test. With (a) the property belongs to
+the client that needs it, and its test installs *ring* as the process default
+first, as the updater does, and checks what the client offers. The cost is that
+the TLS configuration is ours instead of reqwest's. reqwest documents
+`tls_backend_preconfigured` as having no semver stability, and it accepts the
+configuration only from the `rustls` it was built against. reqwest is pinned
+(`=0.13.5`), and a second `rustls` in the lock would make `build()` fail, which
+every test that builds a client shows.
+
+**The updater** keeps the default it finds. Nothing of ours installs one now, so
+on its first check the updater installs *ring* and fetches the feed and the
+update without a post-quantum group. That traffic is public: the feed and the
+artifacts, checked against minisign before anything is installed (ADR-074).
+Confidentiality is what a post-quantum exchange protects, and there is none to
+protect there. *ring* stays in the application regardless, through the updater's
+`rustls/ring` and through `ring::digest` and `ring::rand` in the pairing flow of
+`notes-sync-client`, which are not TLS.
+
+**The test.** `offers_x25519mlkem768_first_whatever_provider_the_process_installed`,
+once in each crate. It installs *ring* as the process default, reads one
+ClientHello on a local listener with rustls' server-side `Acceptor`, and asserts
+that the first group the client offers is X25519MLKEM768. Proved both ways: with
+the client back on the process default, and with *ring* named, both tests fail
+with secp384r1 first.
+
+**Platforms, and what CI proves.** AWS-LC is C, compiled by `aws-lc-sys`'s build
+script for each target. On this Mac, without CMake or NASM, it compiled for
+macOS, for the iOS simulator and, cross, for `x86_64-pc-windows-gnu`, the target
+of the gate's Windows clippy step. With MSVC, `rustls`'s `aws_lc_rs` feature turns
+on `aws-lc-rs/prebuilt-nasm`, so the assembly comes as prebuilt objects; CI's
+Windows job is what confirms it. `android-core` now checks both clients for all
+four ABIs, and `ios-core` checks the sync client. `notes-ai` is not in `ios-core`:
+`keyring` 4 refuses to build for iOS without its `protected` feature, which is the
+iOS application's keychain decision and unrelated to TLS, and its TLS is the
+same aws-lc-rs the sync client builds. `cargo check` runs the C compile and links
+nothing, so CI proves that AWS-LC compiles for each target, not that a binary
+links or runs there. On 10/12, linking an iOS binary in a scratch project needed
+`IPHONEOS_DEPLOYMENT_TARGET` (without it `___chkstk_darwin` was missing). Xcode
+sets it in a real build, and no job here links for iOS, so none sets it. The
+link, and a handshake from an iPhone and an Android device, are confirmed only on
+a device.
+
+**Licences.** `aws-lc-rs` is `ISC AND (Apache-2.0 OR ISC)`. `aws-lc-sys` 0.47.0
+declares ISC, Apache-2.0, MIT and BSD-3-Clause, with the dual and triple choices
+its parts carry. Its `LICENSE` puts the OpenSSL-derived code under Apache-2.0,
+and for Jitter Entropy, dual BSD and GPLv2, Amazon elects BSD-3-Clause. There is
+no OpenSSL or SSLeay licence term left, so `tools/third-party.py --check` accepts
+every term and its allowlist does not change. `cmake`, `fs_extra` and `jobserver`
+are build dependencies of `aws-lc-sys` and ship nothing.
+
+**Consequences.** The measured cost and the handshake are in the 1.14.0 entry of
+`CHANGELOG.md`. The sync client and the assistant offer a post-quantum key
+exchange, and an order change at start-up can no longer take it away without a
+test failing.
+
+**Alternative if you disagree.** Option (b) as well: one line at the top of each
+`main`, which gives the updater the post-quantum group too. It composes with (a),
+so it can be added later without undoing anything here.

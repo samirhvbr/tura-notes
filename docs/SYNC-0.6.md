@@ -298,7 +298,8 @@ is persisted with the endpoint. `NOTES_SYNC_CA_FILE` can add an explicitly
 selected PEM trust anchor without disabling certificate verification.
 
 The client uses reqwest 0.13.5 with its blocking, JSON and provider-free rustls
-features, selecting ring explicitly. No HTTP dependency enters the domain or
+features, and builds its own TLS configuration with the aws-lc-rs provider named
+(ADR-114), so it offers X25519MLKEM768 first whatever default the process holds. No HTTP dependency enters the domain or
 core crates. See the [reqwest transport documentation](https://docs.rs/reqwest/0.13.5/reqwest/)
 for the underlying redirect, proxy and TLS defaults overridden here. Connect
 and request timeouts are 10 and 30 seconds; DNS resolution also depends on the

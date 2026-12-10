@@ -15,6 +15,7 @@ use std::{
     sync::{
         atomic::{AtomicBool, Ordering},
         mpsc::{self, Receiver, RecvTimeoutError},
+        Arc,
     },
     time::{Duration, Instant},
 };
@@ -36,15 +37,10 @@ pub(crate) struct Clients {
 
 impl Clients {
     pub(crate) fn new() -> Result<Self> {
-        // rustls-no-provider requires explicit process initialisation. A
-        // provider already selected by the embedding process is left intact.
-        // The *ring* provider is deprecated since rustls 0.23.48 (no
-        // post-quantum key exchange); `notes-sync-client`'s `remote.rs` says
-        // why it stays.
-        #[expect(deprecated, reason = "ADR-046 keeps the ring provider")]
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let tls = tls_config()?;
         let build = |timeout: Duration| {
             Client::builder()
+                .tls_backend_preconfigured(tls.clone())
                 // A key must never follow a redirect to another host.
                 .redirect(reqwest::redirect::Policy::none())
                 .retry(reqwest::retry::never())
@@ -59,6 +55,26 @@ impl Clients {
             short: build(Duration::from_secs(30))?,
         })
     }
+}
+
+/// The TLS of every request to a provider (ADR-114): aws-lc-rs, named here
+/// rather than taken from the process, so the client offers X25519MLKEM768 first
+/// whichever provider the application installed as the default before it.
+/// `notes-sync-client`'s `remote::tls_config` says why, and what else is set:
+/// the platform's verifier, TLS 1.2 and 1.3, and `http/1.1` as the only ALPN,
+/// which is what reqwest 0.13.5 builds for itself.
+fn tls_config() -> Result<rustls::ClientConfig> {
+    let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let verifier =
+        rustls_platform_verifier::Verifier::new(provider.clone()).map_err(|_| Error::Offline)?;
+    let mut config = rustls::ClientConfig::builder_with_provider(provider)
+        .with_protocol_versions(rustls::ALL_VERSIONS)
+        .map_err(|_| Error::Offline)?
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(verifier))
+        .with_no_client_auth();
+    config.alpn_protocols = vec![b"http/1.1".to_vec()];
+    Ok(config)
 }
 
 enum Msg {
@@ -210,4 +226,43 @@ pub(crate) fn drive(
         }
     }
     Ok(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::TcpListener;
+
+    /// ADR-114: the post-quantum group comes first even when the process
+    /// default is *ring*, which is what `tauri-plugin-updater` installs when it
+    /// runs first. Before 1.14.0 the client took the process default.
+    #[test]
+    fn offers_x25519mlkem768_first_whatever_provider_the_process_installed() {
+        #[expect(deprecated, reason = "this is what tauri-plugin-updater installs")]
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let hello = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut acceptor = rustls::server::Acceptor::default();
+            loop {
+                assert!(
+                    acceptor.read_tls(&mut stream).unwrap() > 0,
+                    "no ClientHello"
+                );
+                if let Some(accepted) = acceptor.accept().map_err(|(e, _)| e).unwrap() {
+                    let hello = accepted.client_hello();
+                    return hello.named_groups().unwrap_or_default().to_vec();
+                }
+            }
+        });
+        let clients = Clients::new().unwrap();
+        let _ = clients.short.get(format!("https://{address}/")).send();
+        let groups = hello.join().unwrap();
+        assert_eq!(
+            groups.first(),
+            Some(&rustls::NamedGroup::X25519MLKEM768),
+            "{groups:?}"
+        );
+    }
 }
