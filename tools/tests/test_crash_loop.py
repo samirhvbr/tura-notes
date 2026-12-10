@@ -19,13 +19,13 @@ ROOT = Path(__file__).resolve().parents[2]
 LOOP = ROOT / 'tools/crash-save-loop.sh'
 
 
-def run(stub_body: str, rounds: int = 3, **extra):
+def run(stub_body: str, rounds: int = 3, loop: Path = LOOP, **extra):
     with tempfile.TemporaryDirectory() as d:
         stub = Path(d) / 'writer'
         stub.write_text('#!/usr/bin/env bash\n' + stub_body)
         stub.chmod(stub.stat().st_mode | stat.S_IEXEC)
         env = dict(os.environ, CRASH_WRITER=str(stub), ROUNDS=str(rounds), **extra)
-        return subprocess.run(['bash', str(LOOP)], env=env, capture_output=True, text=True)
+        return subprocess.run(['bash', str(loop)], env=env, capture_output=True, text=True)
 
 
 class CrashLoop(unittest.TestCase):
@@ -54,10 +54,24 @@ class CrashLoop(unittest.TestCase):
         self.assertIn('never left its seed', r.stdout)
 
     def test_a_writer_that_writes_and_is_killed_passes(self):
-        r = run('printf "LEN=100\\n%s\\nEND\\n" "$(printf "x%.0s" $(seq 100))" > "$1/new" && mv "$1/new" "$1/$2"\n'
-                'exec sleep 5\n', rounds=20)
-        # Twenty rounds, because a kill can land before the stub has written:
-        # all twenty doing so is a (1/4)^20 event, three was 1 in 64.
+        # The kill waits for the stub to say it has written, in a copy of the loop
+        # (ADR-095: an event, not a clock). With the random 1-40 ms window, a
+        # loaded machine took longer than that to start even this stub in all
+        # twenty rounds, and the run failed with "never left its seed" (D09-09).
+        # The loop itself keeps the window: it is what lands the kill in the
+        # middle of a real save.
+        with tempfile.TemporaryDirectory() as d:
+            loop = Path(d) / 'loop.sh'
+            text = LOOP.read_text()
+            line = '    sleep "0.$(printf \'%03d\' "$delay")"\n'
+            self.assertEqual(text.count(line), 1)
+            loop.write_text(text.replace(
+                line,
+                '    for _ in $(seq 200); do [ -e "$WORK/written" ] && break; '
+                'kill -0 "$pid" 2>/dev/null || break; sleep 0.05; done; rm -f "$WORK/written"\n'))
+            r = run('printf "LEN=100\\n%s\\nEND\\n" "$(printf "x%.0s" $(seq 100))" > "$1/new" && mv "$1/new" "$1/$2"\n'
+                    ': > "$1/written"\n'
+                    'exec sleep 5\n', loop=loop)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_a_writer_that_outlives_its_kill_ends_the_run_in_seconds_not_hours(self):

@@ -8,6 +8,34 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.13.2 - The crash-loop test waits for its stub to write instead of betting on the 1-40 ms kill window
+
+The other step that failed under load (D09-09) was
+`test_a_writer_that_writes_and_is_killed_passes`, in
+`tools/tests/test_crash_loop.py`. It runs `tools/crash-save-loop.sh` against a
+stub that writes a payload and then sleeps, and the loop kills its writer after
+a random 1 to 40 ms. Twenty rounds made a kill before the write rare on an idle
+machine. Under load, starting the stub took longer than 40 ms in every round,
+and the run failed with "never left its seed".
+
+The case now runs a copy of the loop in which the kill waits for a marker file
+that the stub writes once the payload is in place: an event, not a clock
+(ADR-095), so three rounds are enough. `tools/crash-save-loop.sh` itself is
+unchanged. Its random window is what lands the kill in the middle of a real
+save, and the other five cases still run the loop as it is.
+
+Measured both ways. Under the same generated load, the old case failed 9 runs of
+10 and the new one 0 of 10. Without load, the new case fails against a loop that
+refuses a correct writer, whether the loop stops accepting SIGKILL as how a round
+ends or stops noticing that the note left its seed.
+
+The gate passed all 48 steps in 2 min 37 s, with 864 Rust tests, while the
+other sessions on this machine kept its one-minute load average between 7.3 and
+20.4 (median 14.3, sampled every 15 s, on 18 cores). The first run of the same
+gate, in a fresh worktree with no `node_modules`, failed only the two frontend
+steps, which it could not run; its Rust and Python steps had passed under a
+load of 8.5 to 26.2.
+
 ## 1.13.2 - The sync controller takes its 45 s conditions window as a value, so its long test can widen it
 
 The local gate failed on a loaded machine, and 1.13.0 shipped at 45 of its 47
