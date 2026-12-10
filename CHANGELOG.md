@@ -8,6 +8,31 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.13.2 - The sync controller takes its 45 s conditions window as a value, so its long test can widen it
+
+The local gate failed on a loaded machine, and 1.13.0 shipped at 45 of its 47
+steps because of it (D09-09). One of the two steps was
+`received_bytes_remain_pending_until_explicit_application`, in
+`notes-sync-client`. The controller treats the network and power conditions the
+app last reported as current for 45 s; after that, a pass that starts, or the
+next request of a pass already running, stops as offline. The test reports the
+conditions once and then runs a dozen passes over stores that fsync every write.
+On its own it takes about a second here; with other sessions busy on this Mac it
+took 50 to 54 s, the conditions expired in the middle, and a pass failed as
+offline.
+
+The 45 s is now `CONDITIONS_FRESH_FOR`, a value the controller is built with.
+`Controller::new` still passes 45 s, so the app behaves as it did. The test
+builds its controller with a window that never closes, because what it asserts
+is what each pass does, not how long the passes take (ADR-095). Its `ignore` on
+Windows stays: that is R7-09, a different problem.
+
+Measured both ways. Under load generated for the purpose (18 busy loops and 36
+processes looping on `F_FULLFSYNC`, load average 27 to 33), the old test failed
+3 runs of 3, at 49 to 51 s, and the new one passed 3 of 3, at 56 to 59 s.
+Without load, with the rule that keeps a receiver with unapplied revisions
+`Pending` taken out of the controller, the new test fails at that assertion.
+
 ## 1.13.1 - A failed nightly CI run opens one GitHub issue, which closes itself once the nightly is green
 
 The scheduled CI stayed red for days three times with nobody knowing: 16 to

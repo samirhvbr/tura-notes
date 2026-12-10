@@ -175,14 +175,24 @@ struct Session {
     /// The server inbox's use of its limits at the last pass, when it said.
     capacity: Option<u8>,
 }
+/// How long the last report of network and power conditions stays current. A
+/// pass that starts, or a request that is about to go out, later than this after
+/// the report treats the device as offline until the app reports again.
+const CONDITIONS_FRESH_FOR: Duration = Duration::from_secs(45);
 pub struct Controller {
     session: Mutex<Session>,
     operation: Mutex<()>,
     file: PathBuf,
     data: PathBuf,
+    /// [`CONDITIONS_FRESH_FOR`] everywhere but in tests that assert what each
+    /// pass does rather than how long the passes take (ADR-095).
+    conditions_fresh_for: Duration,
 }
 impl Controller {
     pub fn new(data: &Path) -> Arc<Self> {
+        Self::with_conditions_window(data, CONDITIONS_FRESH_FOR)
+    }
+    fn with_conditions_window(data: &Path, conditions_fresh_for: Duration) -> Arc<Self> {
         let file = data.join("sync-control.json");
         let loaded = (|| -> Result<Option<SyncConnection>> {
             if !file.exists() {
@@ -217,6 +227,7 @@ impl Controller {
             operation: Mutex::new(()),
             file,
             data: data.to_owned(),
+            conditions_fresh_for,
         });
         let weak = Arc::downgrade(&controller);
         std::thread::spawn(move || worker(weak));
@@ -382,7 +393,7 @@ impl Controller {
                 &c,
                 &s.conditions,
                 s.observed
-                    .is_some_and(|t| t.elapsed() < Duration::from_secs(45)),
+                    .is_some_and(|t| t.elapsed() < self.conditions_fresh_for),
             ) {
                 s.phase = if reason == "offline" {
                     DevicePhase::Offline
@@ -417,7 +428,7 @@ impl Controller {
                     &c,
                     &s.conditions,
                     s.observed
-                        .is_some_and(|t| t.elapsed() < Duration::from_secs(45)),
+                        .is_some_and(|t| t.elapsed() < self.conditions_fresh_for),
                 )
                 .is_some()
                 {
@@ -1169,6 +1180,10 @@ mod tests {
     )]
     #[test]
     fn received_bytes_remain_pending_until_explicit_application() {
+        // A dozen passes over fsync-heavy stores: on a loaded machine they took
+        // 50 to 54 s, the conditions reported once at the start expired at 45 s,
+        // and a pass stopped as offline in the middle (D09-09). What this test
+        // asserts is what each pass does, so the conditions never go stale here.
         let temp = tempfile::tempdir().unwrap();
         let source = temp.path().join("source");
         fs::create_dir(&source).unwrap();
@@ -1193,7 +1208,8 @@ mod tests {
         receiver
             .initialize(&target, endpoint, Mode::Receive, &mut &peer)
             .unwrap();
-        let controller = Controller::new(&temp.path().join("app"));
+        let controller =
+            Controller::with_conditions_window(&temp.path().join("app"), Duration::MAX);
         controller.configure(c).unwrap();
         controller
             .conditions(SyncConditions {
