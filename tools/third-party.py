@@ -40,14 +40,77 @@ ALLOWED = {
 NOTICE_FILE = re.compile(r"^(licen[cs]e|copying|notice)([-._].*)?$", re.I)
 
 
+TOKEN = re.compile(r"\s*(\(|\)|[A-Za-z0-9.+:-]+)")
+OPERATORS = {"(", ")", "AND", "OR", "WITH"}
+
+
 def allowed(expr: str) -> bool:
-    """An SPDX expression is allowed if some OR-branch has every AND-term allowed."""
-    expr = expr.replace("/", " OR ").strip("() ")
-    for branch in re.split(r"\s+OR\s+", expr):
-        terms = [t.strip("() ") for t in re.split(r"\s+AND\s+", branch)]
-        if all(t in ALLOWED for t in terms):
-            return True
-    return False
+    """Whether an SPDX license expression can be met with licenses in ALLOWED.
+
+    The expression is parsed, not split: parentheses group, AND binds tighter
+    than OR, and `X WITH Y` is one term, so "Apache-2.0 WITH LLVM-exception" is
+    looked up whole. An OR is met by either side and an AND by both. The
+    operators are upper case, as SPDX writes them, and Cargo's old
+    `MIT/Apache-2.0` is read as OR. An expression that does not parse is
+    refused, never guessed.
+
+    Until 1.14.2 this split on OR before AND and stripped parentheses only at
+    the ends, so a parenthesised group became a loose branch, and
+    "(MIT OR Apache-2.0) AND GPL-3.0-only" was accepted through "MIT".
+    """
+    tokens, pos = [], 0
+    text = (expr or "").replace("/", " OR ")
+    while text[pos:].strip():
+        match = TOKEN.match(text, pos)
+        if not match:
+            return False
+        tokens.append(match.group(1))
+        pos = match.end()
+
+    def peek() -> str | None:
+        return tokens[0] if tokens else None
+
+    def take(what: str) -> str:
+        if not tokens:
+            raise ValueError(f"{what} expected, the expression ended")
+        return tokens.pop(0)
+
+    def term() -> bool:
+        token = take("a license")
+        if token == "(":
+            value = either()
+            if take("')'") != ")":
+                raise ValueError("unclosed parenthesis")
+            return value
+        if token in OPERATORS:
+            raise ValueError(f"a license expected, '{token}' found")
+        if peek() == "WITH":
+            tokens.pop(0)
+            exception = take("an exception")
+            if exception in OPERATORS:
+                raise ValueError(f"an exception expected, '{exception}' found")
+            token = f"{token} WITH {exception}"
+        return token in ALLOWED
+
+    def both() -> bool:
+        value = term()
+        while peek() == "AND":
+            tokens.pop(0)
+            value = term() and value  # parse the right side even when the left failed
+        return value
+
+    def either() -> bool:
+        value = both()
+        while peek() == "OR":
+            tokens.pop(0)
+            value = both() or value
+        return value
+
+    try:
+        value = either()
+    except ValueError:
+        return False
+    return value and not tokens
 
 
 def texts(directory: pathlib.Path) -> list[str]:

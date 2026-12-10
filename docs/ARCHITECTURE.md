@@ -1191,7 +1191,11 @@ the lockfiles by `tools/third-party.py`, which walks the normal dependencies of
 the four shipped binaries plus the production npm packages, names the MPL-2.0
 components and where their source is, and carries each license text once. The
 gate fails when it is stale or when a dependency's license is not on the
-allowlist, so a copyleft dependency cannot arrive unnoticed.
+allowlist, so a copyleft dependency cannot arrive unnoticed. The license field
+is read as an SPDX expression, not split on words: parentheses group, AND binds
+tighter than OR, `X WITH Y` is one term, and an expression that does not parse
+is refused (1.14.2; until then a group in parentheses became a branch of its
+own, and `(MIT OR Apache-2.0) AND GPL-3.0-only` passed through `MIT`).
 
 **They are two workflows on purpose.** Publishing a Release must not wait on, or
 be failed by, a compiler: the Release is the record that a version exists, and a

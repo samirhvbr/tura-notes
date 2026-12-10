@@ -8,6 +8,43 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.2 - The licence check parses SPDX expressions instead of splitting them on words
+
+`tools/third-party.py` decides whether a dependency's licence is on the
+allowlist, and the gate and CI fail when one is not, so a copyleft dependency
+cannot arrive unnoticed. It did that by splitting the expression on `OR`, then
+each branch on `AND`, and stripping parentheses only at the ends of each piece.
+A group in parentheses therefore became a branch of its own:
+`(MIT OR Apache-2.0) AND GPL-3.0-only` split into `(MIT` and
+`Apache-2.0) AND GPL-3.0-only`, and the first branch, `MIT`, was enough to
+accept it. So was `GPL-3.0-only AND (MIT OR Apache-2.0)`. No dependency in the
+lock is licensed like that today, which is why nothing failed; the check would
+not have caught the first one that was.
+
+`allowed()` now parses the expression: parentheses group, AND binds tighter than
+OR, and `X WITH Y` is one term, looked up whole, which is how
+`Apache-2.0 WITH LLVM-exception` was already written in the allowlist. Cargo's
+old `MIT/Apache-2.0` is read as OR, as before. An expression that does not parse
+(an unclosed parenthesis, a lower-case `or`, a comma, a missing licence) is
+refused rather than guessed. It is about sixty lines of Python with no new
+dependency.
+
+`tools/tests/test_third_party.py` has six cases: the forbidden licence beside a
+group, on either side; AND before OR; WITH as part of the term (so
+`MIT WITH LLVM-exception` is refused); the slash; malformed input; and the four
+expressions with parentheses that the lock holds today, the longest being
+aws-lc-sys's seven-term `ISC AND (Apache-2.0 OR ISC) AND … AND (Apache-2.0 OR
+ISC OR MIT-0)`. **Both ways:** against the old function the file fails four
+cases and errors on a fifth (it accepts both GPL expressions and the unclosed
+parentheses, and crashes on `None`); against the new one all six pass. The gate
+runs it beside the notices check, and CI's `contracts` job runs it too.
+
+**What it changed on today's lock: nothing.** 606 Rust and 58 npm packages,
+43 distinct licence expressions; the old and the new function give the same
+verdict on every one, and every one is accepted. `--check` passes. So ADR-114's
+statement that the check accepts every licence term of aws-lc-sys stays true,
+now because each group was read as a group.
+
 ## 1.14.1 - The updater page and the queue index record the macOS feed at 1.14.0
 
 Nothing after `1.12.22` had reached an installed copy of the application: every
