@@ -8,6 +8,55 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.1 - The updater page and the queue index record the macOS feed at 1.14.0
+
+Nothing after `1.12.22` had reached an installed copy of the application: every
+feed served `1.12.22` or older while `master` went through fifteen versions,
+the `tura://` sign-in of `1.13.5` and the post-quantum TLS of `1.14.0` among
+them. The macOS half of that is closed. `./build-local.sh --publish`, which the
+owner authorised on 17/09 (`.loop/SCOPE.md`), ran from a clean worktree at
+`c564349`, built, signed, notarised and stapled `1.14.0`, and published the DMG
+and the macOS updater feed. This commit records what was read back; the
+publication itself changed no file in the repository.
+
+**Before building**, three things were checked and none was missing:
+`tools/updater-release.py preflight` signed a probe with the updater key and
+`tools/updater-verify` accepted it; the keychain holds the `Developer ID
+Application` identity the build signs with; and the server's publish helper answered
+`sudo -n -l … tura-publish check` without a password, so nothing could stop to
+ask for one.
+
+**The first run stopped before publishing.** Tauri's `bundle_dmg.sh` could not
+detach its scratch image (`hdiutil: couldn't unmount "disk4" - Resource busy`),
+with the five-minute load average at 15 from other sessions. Nothing had been uploaded.
+A minute later nothing held the volume, and the script detaches a leftover
+image of its own before bundling, so it was run once more, unchanged: the app
+and the DMG were notarised (Apple accepted both), and the whole run took
+3 min 05 s.
+
+**Read back from outside at 18:58 UTC.** `darwin-aarch64-app.json` announces
+`1.14.0`; its signature's trusted comment is
+`timestamp:1796929093 file:TuraNotes.app.tar.gz version:1.14.0`, and
+`tools/updater-verify` accepts it against the key the application pins. The
+payload answers 200 with SHA-256 `81ce546e…`, the hash of the archive the build
+produced, and has no `._` entry. `/p/tura-notes` lists `v1.14.0` as the latest
+release, with `TuraNotes_1.14.0_aarch64.dmg` and the SHA-256 the build wrote
+(`53f38424…`). The DMG itself was not downloaded, because the page counts
+downloads; the publish step compared its hash on the server before ingesting it.
+
+**What it unlocks** is two of the owner's acts on macOS: the updater walk from
+an installed `1.12.22` to `1.14.0`, and the sign-in through the site, which
+needs `1.13.5` or newer. **What it does not:** the Linux feeds stay at
+`1.12.22` (`.deb` and AppImage) and `1.11.17` (`.rpm`), because
+`tools/build-linux.sh --publish` runs only on Linux and that publish is the
+owner's machine's.
+
+`docs/updater.md` carries the new reading, with the 12:05 one kept below it as
+the record it is, and the queue index's desktop-update row says the same. The
+index is restamped at `1.14.1` after its rows were checked again: the Windows
+test is still ignored, the `1.4.0` Release still has no attachment, and no
+acceptance box is ticked.
+
 ## 1.14.0 - CI checks the two network clients for every Android ABI and the sync client for iOS
 
 AWS-LC is C, and `aws-lc-sys` compiles it per target, which is the kind of

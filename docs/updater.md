@@ -1,6 +1,6 @@
 # Signed desktop updates
 
-> **Status:** ACTIVE · 1.13.3 · [ADR-074](decisions.md#adr-074--signed-desktop-updates-with-explicit-installation)
+> **Status:** ACTIVE · 1.14.1 · [ADR-074](decisions.md#adr-074--signed-desktop-updates-with-explicit-installation)
 
 ## Application behavior
 
@@ -334,6 +334,31 @@ against it.
 
 ### What is published, measured from outside — 10/12/2026
 
+Read back over HTTPS from `https://samirhv.com.br` on 10/12/2026 at 18:58 UTC,
+right after `./build-local.sh --publish` published the macOS feed at `1.14.0`
+from a clean worktree at `c564349`.
+
+| Feed | Version | Signed, by its trusted comment |
+|---|---|---|
+| `darwin-aarch64-app.json` | **`1.14.0`** | 10/12/2026 18:58 UTC, 428-byte signature |
+| `linux-x86_64-deb.json` | `1.12.22` | 01/12/2026 11:43 UTC, 440 bytes |
+| `linux-x86_64-appimage.json` | `1.12.22` | 01/12/2026 11:43 UTC, 444 bytes |
+| `linux-x86_64-rpm.json` | **`1.11.17`** | 16/10/2026 19:48 UTC, 444 bytes |
+
+The macOS signature names `version:1.14.0` and verifies with
+`tools/updater-verify` against the key the application pins; its payload
+answers 200, and its SHA-256 (`81ce546e…`) is the one the build produced. The
+archive has no `._` entry. `/p/tura-notes` lists `v1.14.0` as the latest
+release, with the DMG `TuraNotes_1.14.0_aarch64.dmg` and the SHA-256 the build
+wrote (`53f38424…`).
+
+**macOS is ahead of Linux now.** Nothing after `1.12.22` has reached a Linux
+feed: `tools/build-linux.sh --publish` runs only on Linux, and the owner's Linux
+machine is where it is run (R8-03 on the owner's board). The `.rpm` paragraph
+below is still true.
+
+### What was published at 12:05 UTC on 10/12/2026, kept as the record it is
+
 Read back over HTTPS from `https://samirhv.com.br` on 10/12/2026 at 12:05 UTC,
 with the repository at `1.13.2`. Nothing was published to take this reading.
 
@@ -354,9 +379,10 @@ into each publish, or taking its feed down and saying on the download page that
 this package does not update itself, is the owner's choice (D09-05 on the
 owner's board); this page only records the state.
 
-**No feed carries `1.13.0` yet.** It is released on GitHub with its Linux
+**No feed carried `1.13.0`.** It was released on GitHub with its Linux
 packages, but the signed feeds are written by `tools/build-linux.sh --publish`,
-which runs only on Linux, and by `build-local.sh` on the macOS host.
+which runs only on Linux, and by `build-local.sh` on the macOS host. The macOS
+feed went from `1.12.22` to `1.14.0` at 18:58 UTC the same day, above.
 
 ### What was published on 08/10/2026, kept as the record it is
 
