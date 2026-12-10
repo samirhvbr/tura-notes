@@ -27,10 +27,11 @@ impl AnthropicProvider {
     pub const DEFAULT_MODEL: &'static str = "claude-opus-5-5";
 
     pub fn new(base: &str, key: ApiKey) -> Result<Self> {
+        let base = validate_base(base)?;
         Ok(Self {
-            base: validate_base(base)?,
+            clients: Clients::new(&base)?,
+            base,
             key,
-            clients: Clients::new()?,
         })
     }
 

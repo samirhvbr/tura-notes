@@ -56,10 +56,10 @@ impl OpenAiProvider {
         let base = validate_base(base)?;
         let limit = TokenLimit::for_host(base.host_str().unwrap_or_default());
         Ok(Self {
+            clients: Clients::new(&base)?,
             base,
             key,
             limit,
-            clients: Clients::new()?,
         })
     }
 

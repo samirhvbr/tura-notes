@@ -8,6 +8,42 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.3 - The assistant reaches a provider on this machine directly, never through a proxy
+
+The assistant accepts plain `http` only for this machine (`localhost`,
+`127.0.0.1`, `::1`), because that traffic never leaves it: Ollama or LM Studio
+on the same computer. A proxy breaks exactly that. reqwest 0.13 reads
+`HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY` from the environment, and on macOS
+and Windows the system proxy too, and it has no exception for loopback of its
+own. The `notes-ai` client never called `.no_proxy()`, so with a proxy
+configured, a question to a local model, with the notes attached to it, went to
+the proxy in the clear.
+
+**Measured, not inferred.** `crates/notes-ai/tests/loopback_proxy.rs` is a test
+binary of its own, with one test, so setting the proxy variables touches no
+other test's environment. It starts a fake provider and a fake proxy on
+127.0.0.1, points every proxy variable at the proxy and removes `NO_PROXY`, then
+lists the provider's models. Before the fix, on 10/12, the proxy received
+`GET http://127.0.0.1:55239/v1/models HTTP/1.1` and, with the host written as
+`localhost`, `GET http://localhost:55267/v1/models HTTP/1.1`, and the client got
+the proxy's 502. After it, the proxy sees nothing and the provider answers. The
+variables are only the way the test sets a proxy up; on macOS the same request
+follows the system proxy: the application's build turns on reqwest's
+`system-proxy` feature through `tauri-plugin-updater`'s defaults, and that
+reader does not apply the system's own exception list.
+
+`Clients::new` now takes the provider's base address and builds the client with
+`.no_proxy()` when its host is loopback, by the same `is_loopback` rule that
+decides where plain `http` is allowed. The OpenAI-compatible, Anthropic and
+SHVIA providers pass their address in. **A remote provider is unchanged:** it
+still follows the proxy the system names. Whether it should, on a company
+network that inspects TLS, is a product question and is on the owner's board
+with this measurement; nothing here decides it.
+
+`docs/AI.md` says the rule under the address rule, and `docs/security.md` (1.5)
+adds it to the row for notes sent to an AI provider; no rule changes, because
+plain `http` was already allowed only on the grounds this restores.
+
 ## 1.14.2 - The licence check parses SPDX expressions instead of splitting them on words
 
 `tools/third-party.py` decides whether a dependency's licence is on the

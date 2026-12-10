@@ -42,6 +42,15 @@ An address must be `https`; plain `http` is accepted only for this machine
 is refused. **A redirect is never followed**: it would hand the key to a host the
 user did not name.
 
+**A provider on this machine is reached directly, never through a proxy**
+(1.14.3). Plain `http` is allowed for loopback because it never leaves the
+machine, and a proxy would carry it out in the clear, with the notes in it:
+reqwest 0.13 sends a request for `http://127.0.0.1:11434` to `HTTP_PROXY`, or to
+the system proxy on macOS and Windows, and has no loopback exception of its own
+(measured on 10/12 with `crates/notes-ai/tests/loopback_proxy.rs`). A remote
+provider still follows the proxy the system names; whether it should is a
+question on the owner's board, not settled here.
+
 ## The key
 
 - It lives in the **system keychain** (Keychain, Credential Manager, Secret

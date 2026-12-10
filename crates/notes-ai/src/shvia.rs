@@ -79,9 +79,9 @@ impl ShviaProvider {
             .map_err(|_| Error::Endpoint("not a URL"))?;
         Ok(Self {
             chat: OpenAiProvider::new(base.as_str(), Some(key.clone()))?,
+            clients: Clients::new(&origin)?,
             origin,
             key,
-            clients: Clients::new()?,
         })
     }
 

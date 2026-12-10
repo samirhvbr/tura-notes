@@ -8,8 +8,11 @@
 //! hard ceiling on the whole request, set on the client, guarantees the worker
 //! ends even if nobody is listening any more.
 
-use crate::{sse, tidy, Error, Result};
-use reqwest::blocking::{Client, RequestBuilder};
+use crate::{endpoint::is_loopback, sse, tidy, Error, Result};
+use reqwest::{
+    blocking::{Client, RequestBuilder},
+    Url,
+};
 use std::{
     io::Read,
     sync::{
@@ -36,19 +39,28 @@ pub(crate) struct Clients {
 }
 
 impl Clients {
-    pub(crate) fn new() -> Result<Self> {
+    /// The clients for one provider, whose checked base URL decides one thing:
+    /// whether a proxy may carry its requests.
+    pub(crate) fn new(base: &Url) -> Result<Self> {
         let tls = tls_config()?;
+        // A provider on this machine is reached directly. Plain `http` is
+        // allowed only for loopback because it never leaves the machine, and a
+        // proxy (`HTTP_PROXY`, or the system's on macOS and Windows) would carry
+        // it out in the clear, notes and all; reqwest 0.13 has no loopback
+        // exception of its own. A remote provider still follows the proxy the
+        // system names, as it did before.
+        let direct = base.host_str().is_some_and(is_loopback);
         let build = |timeout: Duration| {
-            Client::builder()
+            let builder = Client::builder()
                 .tls_backend_preconfigured(tls.clone())
                 // A key must never follow a redirect to another host.
                 .redirect(reqwest::redirect::Policy::none())
                 .retry(reqwest::retry::never())
                 .user_agent(concat!("tura-notes/", env!("CARGO_PKG_VERSION")))
                 .connect_timeout(Duration::from_secs(10))
-                .timeout(timeout)
-                .build()
-                .map_err(|_| Error::Offline)
+                .timeout(timeout);
+            let builder = if direct { builder.no_proxy() } else { builder };
+            builder.build().map_err(|_| Error::Offline)
         };
         Ok(Self {
             stream: build(CEILING)?,
@@ -256,7 +268,7 @@ mod tests {
                 }
             }
         });
-        let clients = Clients::new().unwrap();
+        let clients = Clients::new(&Url::parse(&format!("https://{address}/")).unwrap()).unwrap();
         let _ = clients.short.get(format!("https://{address}/")).send();
         let groups = hello.join().unwrap();
         assert_eq!(
