@@ -26,6 +26,7 @@ import { AboutDialog, useAboutMenu } from "./app/About";
 import { MarkdownGuideDialog, useMarkdownGuideMenu } from "./app/MarkdownGuide";
 import { SearchPanel } from "./search/SearchPanel";
 import { AiChat } from "./app/AiChat";
+import { PairLinkNotice } from "./app/PairLink";
 import { useAi } from "./stores/ai";
 import { useTabs } from "./stores/tabs";
 import { useSettings } from "./stores/settings";
@@ -231,7 +232,12 @@ export default function App() {
   // The Help menu is there before a workspace is: About and the Markdown guide
   // have to open from the welcome screen too, and the guide is most needed by
   // the person who has just arrived.
-  const quitWarning = quitProblem && <div className="banner warn" role="alert">{quitProblem}</div>;
+  const quitWarning = (
+    <>
+      {quitProblem && <div className="banner warn" role="alert">{quitProblem}</div>}
+      <PairLinkNotice />
+    </>
+  );
   if (!info)
     return (
       <>

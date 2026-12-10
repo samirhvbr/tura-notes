@@ -90,6 +90,23 @@ pub fn run() {
                     .plugin(tauri_plugin_updater::Builder::new().build())?;
                 app.manage(updater::Pending::default());
             }
+            // The site's sign-in comes back as a `tura://` link (ADR-105). Only on
+            // macOS, where the system hands the link to this running process; the
+            // scheme is registered by `tauri.macos.conf.json`, so the Linux and
+            // Windows bundles do not claim it. The plugin needs no permission for
+            // the page: the link is read here and the page is told only what
+            // became of it.
+            #[cfg(target_os = "macos")]
+            {
+                use tauri_plugin_deep_link::DeepLinkExt;
+                app.handle().plugin(tauri_plugin_deep_link::init())?;
+                let handle = app.handle().clone();
+                app.deep_link().on_open_url(move |event| {
+                    for link in event.urls() {
+                        pairing::on_link(&handle, link.as_str());
+                    }
+                });
+            }
             // Help ▸ About, and it is ours rather than the platform's.
             //
             // Tauri's default menu puts a predefined About in Help on Linux and

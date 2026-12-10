@@ -159,6 +159,17 @@ impl Pending {
         }
     }
 
+    /// Whether `redirect` is this sign-in's way back: the one address, with this
+    /// request's `state`, and a code or the site's refusal. Nothing is consumed.
+    ///
+    /// Any web page can open a `tura://` link, so a link the system hands to the
+    /// application is asked this before it is kept; one that is not this
+    /// request's is dropped and the sign-in keeps waiting. [`Self::finish`] checks
+    /// the same thing again, whichever way the address arrived.
+    pub fn answers(&self, redirect: &str) -> bool {
+        !matches!(self.accept(redirect), Err(Error::Invalid))
+    }
+
     /// Finish the sign-in with the address the browser came back to: check it,
     /// trade the code for the credential, keep the credential in the keychain
     /// under `name`, and say where to connect. The code is single-use, so a

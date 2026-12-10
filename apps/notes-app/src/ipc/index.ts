@@ -455,7 +455,9 @@ export type { Paired } from "./generated/Paired";
 /** Start signing in to the owner's site (ADR-105): returns the address to open in the browser. */
 export const pairBegin = (site: string, label: string, allowPrivate: boolean) => invoke<string>("pair_begin", {site,label,allowPrivate});
 /** Finish it with the address the browser came back to. The credential is kept in the keychain and is not returned. */
-export const pairFinish = (redirect: string) => remoteControl<import("./generated/Paired").Paired>("pair_finish", {redirect,session: remoteSession});
+/** `redirect` is the address the person pasted, or `null` for the `tura://` link
+ *  the system handed to the application, which Rust kept (`app/PairLink.tsx`). */
+export const pairFinish = (redirect: string | null) => remoteControl<import("./generated/Paired").Paired>("pair_finish", {redirect,session: remoteSession});
 export const pairSignedIn = () => invoke<boolean>("pair_signed_in");
 export const pairSignOut = () => remoteControl<void>("pair_sign_out", {session: remoteSession});
 export const remoteMerge = (base: string, mine: string, theirs: string) => invoke<import("./generated/Merged").Merged>("remote_merge", {base,mine,theirs});

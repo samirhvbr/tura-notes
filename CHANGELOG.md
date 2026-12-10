@@ -8,6 +8,62 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.13.5 - On macOS, the tura:// sign-in link brings the application back and finishes the sign-in
+
+Signing in with the owner's site ended, on every desktop, with the browser
+showing an address that starts `tura://pair` and the person copying it into the
+application. On macOS the application now receives that address itself: the
+browser hands it over, Tura Notes comes to the front, and the sign-in finishes
+without the paste. This is R10-03b for macOS only. **Linux and Windows are
+unchanged:** no scheme is registered there and the paste field stays, because a
+handler there needs a single running instance and has to survive the restart
+after an update, and both want a test in a Linux session before they ship.
+
+The scheme is declared in `tauri.macos.conf.json`, so only the macOS bundle
+claims `tura`, and `tauri-plugin-deep-link`, a macOS-only dependency, passes the
+link to Rust. Rust does not finish the sign-in by itself, because finishing
+changes the remote connection the page owns (ADR-111). It keeps the link only
+while a sign-in started in this application is waiting, and only with that
+sign-in's `state`; then it raises the window and tells the page `returned`, and
+the page calls the same `pair_finish` the paste field calls, with no address, so
+Rust uses the link it kept. One path for both. A link with no sign-in waiting, or
+with another `state`, is refused with a banner that says which, nothing is
+exchanged, and a wrong-state link leaves the waiting sign-in alone. The page
+never receives the link, nothing logs it, and no JavaScript permission was
+added, because the plugin is used from Rust. The plugin does re-emit the link to
+the window as `deep-link://new-url`; the page does not listen for it, and a code
+and a state are useless without the verifier. `docs/security.md` (1.3),
+`PAIRING.md`, ADR-105's status and row 20 of the remote walk say so.
+
+One test holds the rule, proven both ways: no sign-in, another or missing
+state, another link, its own state, an error answer with its own state, and an
+expired sign-in. Accepting any link fails it, and so does dropping the 15-minute
+expiry.
+
+Checked end to end on macOS with a debug `.app` built under its own identifier
+and keychain service, so the real sign-in on this Mac was never touched, against
+the fake site the pairing tests use. A link opened with no sign-in waiting was
+refused. During a sign-in, a link with a wrong `state` was refused and the
+sign-in kept waiting. The right link finished it: the site logged the exchange,
+and the panel said "Signed in as". The same link replayed afterwards was
+refused. And with the browser in front, a second sign-in's link brought the
+application back to the front and finished. Neither the credential nor a code
+reached the data folder or the system log. The `.app` was unregistered from
+LaunchServices and deleted afterwards.
+
+The cost, measured: on macOS the application builds 375 crates instead of 373,
+the plugin and `tracing-attributes`, which the plugin's default `tracing`
+features switch on; Linux (455) and Windows (378) build exactly what they did.
+`Cargo.lock` gains nine packages, seven of them the `rust-ini` tree the plugin
+declares for Linux and never compiled here. The release binary on macOS arm64 (`tauri build --no-bundle`: opt-level `s`,
+LTO, stripped, the page embedded) goes from 14,779,280 to 14,861,952 bytes,
++81 KiB or 0.56%, which includes the few lines of page and text this version
+adds. `THIRD-PARTY-NOTICES.md` is
+regenerated with the nine. The complete local gate passed 48 of 48 steps in 2 min 32 s on macOS arm64,
+with 865 workspace tests passing and 11 ignored, at a load average of 5.3 to
+8.8 from other sessions. A first run, at 9.3 to 31.4, had failed only
+`cargo fmt`, on two lines of the new test.
+
 ## 1.13.4 - The assistant says, under the question, that a note on the server was not sent
 
 With a note of the server's open, the assistant did not receive it and answered

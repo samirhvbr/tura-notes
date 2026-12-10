@@ -38,3 +38,10 @@ tempfile = { workspace = true }
 
 [target.'cfg(any(target_os = "macos", target_os = "linux", windows))'.dependencies]
 tauri-plugin-updater = "2.10.1"
+
+# The `tura://` link that brings the site's sign-in back (ADR-105), on macOS only:
+# there the system hands the link to the application that is already running. On
+# Linux and Windows a link starts a second process, which needs the single-instance
+# plugin and a test in a real Linux session first (docs/PAIRING.md).
+[target.'cfg(target_os = "macos")'.dependencies]
+tauri-plugin-deep-link = "2"

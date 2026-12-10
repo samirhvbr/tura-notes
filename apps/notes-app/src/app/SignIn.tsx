@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as ipc from "../ipc";
 import { t } from "../i18n";
 import { remoteErrorText } from "../remote/errorText";
 import { changeRemoteConnection } from "../stores/remote";
+import { awaitPairLink } from "./PairLink";
 
 const SITE_KEY = "tura-site";
 
@@ -76,10 +77,12 @@ export function SignIn({
       setWaiting(true);
       await ipc.shellOpen(url);
     });
-  const finish = () =>
+  // One way to finish, whichever way the address came back: pasted here, or
+  // (`null`) the `tura://` link the system handed to the application.
+  const finishWith = (redirect: string | null) =>
     run(async () => {
       const paired = await changeRemoteConnection(async change => {
-        const result = await ipc.pairFinish(pasted.trim());
+        const result = await ipc.pairFinish(redirect);
         await onPaired(result, change);
         return result;
       });
@@ -87,6 +90,11 @@ export function SignIn({
       setPasted("");
       setMessage(t("remote.signin.done", { label: paired.label }));
     });
+  const finish = () => finishWith(pasted.trim());
+  // While waiting, the site's link may come back by itself (macOS, ADR-105).
+  const latest = useRef(finishWith);
+  latest.current = finishWith;
+  useEffect(() => (waiting ? awaitPairLink(() => void latest.current(null)) : undefined), [waiting]);
   const signOut = () =>
     run(async () => {
       await changeRemoteConnection(async change => {

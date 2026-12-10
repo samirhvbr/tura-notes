@@ -4,9 +4,12 @@
 > the keychain credential, the pairing client, and a sign-in section with a field to
 > paste the address into; 1.10.38 to 1.10.39: the same section in Device sync, and the
 > pairing there accepts a keychain name), and tested against a site that plays this
-> contract. The site's three routes are written and open as a pull request on the site's
-> repository (samirhvbr/samirhv-site#7, 08/10/2026), not merged or deployed; the
-> `tura://` handler and the mobile application are not built. It moves to `ACTIVE` when a device has paired through a real site. Decision:
+> contract. The site's three routes merged on 09/10/2026 (samirhvbr/samirhv-site#7) and
+> answer in production. **The `tura://` link is received on macOS only, from 1.13.5**:
+> the link brings the application back and the sign-in finishes by itself. On Linux and
+> Windows nothing changed and the address is still pasted; a handler there waits for a
+> test in a Linux session (one running instance, and a restart after an update). The
+> mobile application is not built. It moves to `ACTIVE` when a device has paired through a real site. Decision:
 > [ADR-105](decisions.md#adr-105--a-device-gets-its-cloud-connection-by-signing-in-to-the-owners-site-not-by-typing-a-key).
 > It is written first because **half of it is not in this repository**: the site
 > that has the login is the owner's own, and this page is what that site implements
@@ -66,8 +69,9 @@ native applications, with the **site** as the authorization server and the
    `tura://pair?code=<code>&state=<state>`. The secret is in no URL. **The page it
    lands on also shows that same address in a text box with a Copy button**, because
    a desktop browser with no handler for `tura://` shows nothing, and the application
-   has a field to paste it into for exactly that case (what it does on desktop
-   until a handler is registered).
+   has a field to paste it into for exactly that case. That is what Linux and
+   Windows do; on macOS, from 1.13.5, the application is the handler, and the field
+   stays for a browser that will not hand the link over.
 5. **`POST https://<site>/tura/pair/exchange`**, JSON `{code, verifier}`. The site
    checks that the code exists, has not been used, has not expired, and that
    `base64url(SHA-256(verifier))` equals the stored challenge; it answers **once**
@@ -128,7 +132,20 @@ native applications, with the **site** as the authorization server and the
   address rules). The exchange's address is the site's, which the person gave once.
 - **A way to receive the redirect**: a deep link on mobile; on desktop the same
   link, and a field to paste the `tura://pair?…` address for a browser that will
-  not hand it over. The desktop application opens no port for this (ADR-007).
+  not hand it over. The desktop application opens no port for this (ADR-007): the
+  operating system hands the link over. **On macOS, from 1.13.5**, the bundle
+  declares the `tura` scheme (`tauri.macos.conf.json`, so no other platform's
+  bundle claims it) and `tauri-plugin-deep-link` passes the link to Rust. Rust keeps
+  it only while a sign-in this application started is waiting, and only when its
+  `state` is that sign-in's (`Pending::answers`); then it brings the window to the
+  front and tells the page only the outcome — `returned`, `no_sign_in` or
+  `not_this_sign_in`, never the link. On `returned` the page finishes through the
+  same `pair_finish` the paste field uses, with no address, and Rust uses the link
+  it kept: one path for both. A link with no sign-in waiting, or with another
+  `state`, is refused, the refusal is shown, nothing is exchanged, and a link for
+  the wrong `state` does not cancel the sign-in that is waiting. No JavaScript
+  permission was added for it. **Linux and Windows** register nothing and keep
+  the paste field.
 - **The sign-in entry**: *Sign in with your site* on the remote folder's panel and
   on Device sync, beside the existing form, which stays for self-hosted servers
   without a site.
