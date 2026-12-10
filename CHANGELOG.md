@@ -8,6 +8,47 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.13.3 - Five documents that had fallen behind now say what was measured on 10/12
+
+Golden rule 4 says a document made stale by a change is fixed in the same pass.
+Five were not, and the owner's board listed them as D09-06. Each was read
+against what it names, on 10/12, and rewritten to that.
+
+`.continue/README.md` said it was last reviewed on 05/11 at `1.11.27`, fifty
+versions ago. Every row was checked again. The updater row carries today's
+reading of the feeds. The 0.4 row records the iOS Simulator run on the branch
+`backup/ios-bringup`. The Windows-intermittent, 1.4.0-attachments, AI and
+remote rows say what is still true on 10/12, and the remote walk has 25 rows,
+not 24. Nothing left the queue, because nothing in it was built: every row
+still waits for the owner, a device or the MacBook. A new paragraph points to
+the owner's board, which has set the day-to-day work since 08/10, and each row
+names the board's item for the same work.
+
+`.loop/STATUS.md` and `.loop/STATE.json` said round 7 had closed, while
+`QUEUE.md` runs to round 11. Both were true and incomplete. The loop has not
+been armed since 23/09. Rounds 8 to 11 were worked by sessions without it, which
+is why its stop log ends at #0033, and since 08/10 the board has set the work.
+`STATUS.md` now says that, with the two open and eight parked lines of
+`QUEUE.md` and the parked lines that are no longer true as written. `STATE.json`
+keeps the loop's own record of round 7, which its tool reads, and gains a
+`note` field that says the same. No round was invented.
+
+`docs/updater.md` carried the stamp `1.3.7` and a measurement from 08/10. It
+now has the reading of 10/12, taken from outside with nothing published. The
+macOS, `.deb` and AppImage feeds serve `1.12.22`, signed on 01/12. The `.rpm`
+feed serves `1.11.17`, signed on 16/10: `tools/build-linux.sh` builds `.deb`
+and AppImage unless told otherwise, and no publish since has asked for the rpm
+(D09-05). Every signature names its version, and every payload answers 200.
+The 08/10 reading stays below it as a record.
+
+`docs/roadmap.md` said no mobile project had been generated. The Android one
+has been in the repository since 1.6.11. The Apple one exists only on
+`backup/ios-bringup`, where a debug build ran in the Simulator on 12/10, and
+nothing has been seen on a device. `docs/ACCEPTANCE-0.4.md` blamed this
+desktop's firmware (OWNER-ACTS §3) for every open row. ADR-092 moved the
+milestone to the MacBook and a physical Android phone, so the rows wait for
+that walk, and the page says so.
+
 ## 1.13.2 - The crash-loop test waits for its stub to write instead of betting on the 1-40 ms kill window
 
 The other step that failed under load (D09-09) was

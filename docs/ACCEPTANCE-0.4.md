@@ -48,14 +48,19 @@ The following implementation and owner checks remain pending:
 - Real virtual-keyboard input: accents, dead keys, IME, selection, paste and undo.
 - Physical-device and installed-release owner acceptance and repeat.
 
-**Nothing here has ever been observed running**, and that is one disabled
-firmware bit rather than a missing step. The x86_64 emulator needs KVM;
-`kvm_amd` is refused by `SVMDIS` in `MSR_VM_CR`, which the firmware locks until
-the next reset, so no privileged command on the running system reaches it. The
-SDK side is already done — `emulator`, `platform-tools`, the
-`android-35;google_apis;x86_64` image and an AVD all exist. What is missing is
-[OWNER-ACTS.md](OWNER-ACTS.md) §3, and until it happens every row above is
-blocked on the same thing rather than on separate work.
+**No row above has been observed on a device or from an installed build.**
+None of it waits on this desktop's firmware any more. `SVMDIS` still keeps the
+x86_64 emulator off this machine ([OWNER-ACTS.md](OWNER-ACTS.md) §3), but since
+ADR-092 (23/09) the Android emulator and the iOS Simulator run on the owner's
+MacBook, where the emulator needs no KVM, and the physical device is an Android
+phone over USB ([OWNER-ACTS.md §4](OWNER-ACTS.md#4-run-milestone-04-on-the-macbook)).
+What every row waits for is that walk.
+
+One observation exists, and it ticks nothing: on 12/10 a debug build of the iOS
+app ran in the Simulator from the branch `backup/ios-bringup` (1.11.8), whose
+copy of this page records what worked and what did not. That branch has not
+reached `master`, which has the iOS icons (1.12.17) and no generated Apple
+project. The Android project is on `master` (1.6.11) and has not been run.
 
 The owner explicitly requested proceeding to milestone 0.5 after merging this
 foundation. That scheduling choice does not check off these mobile criteria.

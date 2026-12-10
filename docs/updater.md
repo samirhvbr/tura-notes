@@ -1,6 +1,6 @@
 # Signed desktop updates
 
-> **Status:** ACTIVE · 1.3.7 · [ADR-074](decisions.md#adr-074--signed-desktop-updates-with-explicit-installation)
+> **Status:** ACTIVE · 1.13.3 · [ADR-074](decisions.md#adr-074--signed-desktop-updates-with-explicit-installation)
 
 ## Application behavior
 
@@ -332,7 +332,33 @@ previous version of this paragraph recorded, in good faith, as a path to
 confirm. 1.1.17 moved the default to `.125` and 1.1.14's preflight now passes
 against it.
 
-### What is published, measured from outside — 08/10/2026
+### What is published, measured from outside — 10/12/2026
+
+Read back over HTTPS from `https://samirhv.com.br` on 10/12/2026 at 12:05 UTC,
+with the repository at `1.13.2`. Nothing was published to take this reading.
+
+| Feed | Version | Signed, by its trusted comment |
+|---|---|---|
+| `darwin-aarch64-app.json` | `1.12.22` | 01/12/2026 11:40 UTC, 428-byte signature |
+| `linux-x86_64-deb.json` | `1.12.22` | 01/12/2026 11:43 UTC, 440 bytes |
+| `linux-x86_64-appimage.json` | `1.12.22` | 01/12/2026 11:43 UTC, 444 bytes |
+| `linux-x86_64-rpm.json` | **`1.11.17`** | 16/10/2026 19:48 UTC, 444 bytes |
+
+Every trusted comment names its version (ADR-101), every payload URL answers
+200, and `/p/tura-notes` lists releases up to `1.12.22`.
+
+**The `.rpm` feed stopped at `1.11.17`.** `tools/build-linux.sh` builds `.deb` and
+AppImage unless `--bundles` names `rpm`, and no publish since 16/10 has named it,
+so an rpm installation has been offered nothing newer since. Putting the rpm back
+into each publish, or taking its feed down and saying on the download page that
+this package does not update itself, is the owner's choice (D09-05 on the
+owner's board); this page only records the state.
+
+**No feed carries `1.13.0` yet.** It is released on GitHub with its Linux
+packages, but the signed feeds are written by `tools/build-linux.sh --publish`,
+which runs only on Linux, and by `build-local.sh` on the macOS host.
+
+### What was published on 08/10/2026, kept as the record it is
 
 Read back over HTTPS from `https://samirhv.com.br` on 08/10/2026:
 

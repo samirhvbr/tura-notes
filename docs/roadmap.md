@@ -102,7 +102,14 @@ process tests. See [the implemented contract](KNOWLEDGE-0.3.md) and
 **Foundation implemented in 0.17.0; the usable mobile app remains pending.**
 The reviewed PR makes trash desktop-only and adds an iOS simulator core check.
 ADRs 040/042 keep mobile in this application, starting with the iOS container.
-No generated mobile projects, layout or external-folder adapter exists yet.
+The Android project is generated and committed (`gen/android`, 1.6.11), with
+the mobile entry point (1.6.16) and the narrow-screen layout (1.6.14 and
+1.6.15), and CI compiles the core for the four Android ABIs and the iOS
+simulator. The Apple project was generated on the branch `backup/ios-bringup`
+(1.11.8), where a debug build ran in the iOS Simulator on 12/10; that branch has
+not reached `master`, which has the iOS icons (1.12.17) and no generated Apple
+project. No external-folder adapter exists, and nothing has been seen running
+on a device or from an installed build.
 See [ACCEPTANCE-0.4.md](ACCEPTANCE-0.4.md) for the remaining scope.
 
 iOS and Android, against the same core.

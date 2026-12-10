@@ -1,25 +1,32 @@
-# Status do loop
+# Loop status
 
-- **Encerrado em:** 2026-09-23T19:41:12-03:00
-- **Motivo:** escopo esgotado
-- **Detalhe:** Rodada 7 esgotada por medicao em 23/09: as 13 respostas estao aplicadas, a fila fechou 126 itens ate 1.8.44, e o que resta (R7-04, R7-08, R7-09, assinatura 1.8.0, aceites, feed macOS) depende do dono,
-- **Iterações:** 4 de 200
-- **Fila:** 126 feito(s), 6 pendente(s)
-- **Objetivo:** Rodada 7: esvaziar a fila de .loop/QUEUE.md na ordem, aplicando as 13 respostas de 23/09; CI dos quatro SOs conferido a cada push; quadro do artefato em dia
+> Written by hand on 10/12/2026, with the repository at `1.13.3` (D09-06). The
+> loop writes this file when a round ends and again when one is armed, so the
+> next `armar` replaces this text. Until then it says what is true now; what it
+> said before was true on 23/09 and stayed after it stopped being the whole story.
 
-> **Veredito do agente** (`.loop/SEM-ESCOPO`):
->
-> Rodada 7 esgotada por medicao em 23/09: as 13 respostas estao aplicadas, a fila fechou 126 itens ate 1.8.44, e o que resta (R7-04, R7-08, R7-09, assinatura 1.8.0, aceites, feed macOS) depende do dono, de aparelho ou do MacBook.
-> 
-> O que foi varrido e o que cada hipotese mediu:
-> - ADRs com "not yet built" em docs/decisions.md: 0 (o unico nao construido e o ADR-096, PROPOSED, pergunta ao dono no quadro).
-> - Documentos PROPOSED em docs/: 3 — MOBILE-0.4.md (precisa de aparelho, ADR-092), architecture-v1.md (HISTORICAL de fato), decisions.md (ADR-096). Nenhum executavel aqui.
-> - TODO/FIXME/XXX no codigo (crates, server, app): 0.
-> - .continue/: 0.1d e 0.2 sao aceite em release instalado (dono); 0.6-sync.md estava velho com o R7-05 — corrigido como R7-13 em 1.8.44; README.md recarimbado em 1.8.43.
-> - Feeds do updater medidos de fora: Linux 1.8.21, macOS 1.7.21. Publicar macOS exige build no MacBook; esta maquina e Linux.
-> - Achados da revisao (R6-01..R6-43) e itens R7-01..R7-13: todos fechados ou 🔒.
-> - Em andamento, fora da fila: a cadeia de push 1.8.16 -> 1.8.44, um push por vez, cada um so depois do CI dos quatro SOs verde. Vermelho no CI volta como item.
+- **The loop is not armed**, and has not been since 23/09/2026. Its last round,
+  round 7, was armed and closed that day, with *escopo esgotado*: 126 items done
+  and the rest waiting for the owner, a device or the MacBook. `STATE.json` still
+  holds that round, which is the loop's own record and is left as it is.
+- **Rounds 8 to 11** (24/09 to 08/10) were written into `QUEUE.md` after that and
+  worked by sessions without arming the loop. That is why `entries/` and
+  `INDEX.md` stop at #0033, the last stop of round 7.
+- **There is no round 12.** From 08/10 the work has been set by the owner's board,
+  <https://claude.ai/artifact/Vr8WJEfiinAfji3H7Et4Md>: its findings (*Pendente*),
+  its questions and one document per item in `tasks/`. What was built is in
+  `CHANGELOG.md`, not in `QUEUE.md`.
+- **Still open in `QUEUE.md` on 10/12:** two items and eight parked lines, against
+  160 done.
+  - `R8-03`, the Linux feed at each minor: published up to `1.12.22` (01/12);
+    `1.13.0` is not, because `tools/build-linux.sh` runs only on Linux.
+  - `R10-03b`, the `tura://` handler: not built. The app has no deep-link or
+    single-instance plugin.
+  - Parked, and still waiting: `R7-08` (listed twice), `R8-01`, `R10-05`, and the
+    owner's acceptance walks.
+  - Parked, and no longer true as written: the server signature it names is now
+    `1.13.0`, not `1.9.0` (D09-04 on the board); the macOS feed is in step with
+    Linux at `1.12.22`, not at `1.7.21`; and `R10-04` is done, since the site's
+    pull request #7 merged on 09/10.
 
-> Rodada encerrada por medição, não por ordem: havia relógio sobrando e a fila não tinha o que repor. Se o escopo mudou, apague o arquivo e rearme.
-
-Retomar: `/loop-work retomar`
+To start a round: `./.loop/loop.sh <session-id>`.

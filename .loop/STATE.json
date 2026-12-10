@@ -24,5 +24,6 @@
   "notificado": true,
   "encerrado_por": "escopo esgotado",
   "encerrado_detalhe": "Rodada 7 esgotada por medicao em 23/09: as 13 respostas estao aplicadas, a fila fechou 126 itens ate 1.8.44, e o que resta (R7-04, R7-08, R7-09, assinatura 1.8.0, aceites, feed macOS) depende do dono,",
-  "encerrado_em": "2026-09-23T19:41:12-03:00"
+  "encerrado_em": "2026-09-23T19:41:12-03:00",
+  "note": "10/12/2026: the loop has not been armed since this round closed on 23/09. Rounds 8 to 11 of QUEUE.md (24/09 to 08/10) were worked by sessions without arming it, and since 08/10 the work has been set by the owner's board; see STATUS.md. The fields above are the loop's record of round 7 and are left as it wrote them."
 }
