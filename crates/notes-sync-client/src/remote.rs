@@ -423,6 +423,12 @@ pub trait Transport {
     fn capacity(&mut self) -> Result<Option<Capacity>> {
         Ok(None)
     }
+    /// The requests this transport will still make in this pass, when it
+    /// counts them. `None` means nothing counts, and a transfer then reads
+    /// one page, as it always did.
+    fn remaining(&self) -> Option<u32> {
+        None
+    }
 }
 pub struct Remote {
     client: Client,

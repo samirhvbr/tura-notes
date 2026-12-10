@@ -568,6 +568,10 @@ impl Store {
         Ok(revision.id)
     }
 
+    /// What a pass still asks for after a transfer: up to 20 application
+    /// receipts (`acknowledge` sends at most 20) and the capacity request.
+    const AFTER_TRANSFER: u32 = 21;
+
     /// Execute one bounded batch. Every receipt is checkpointed separately;
     /// unknown outcomes retain the original UUID and bytes for idempotent retry.
     pub fn transfer(&self, transport: &mut impl Transport) -> Result<()> {
@@ -593,7 +597,13 @@ impl Store {
             state.pending.remove(0);
             self.save(&state, false)?;
         }
-        self.fetch_into(&mut state, transport)
+        self.fetch_into(&mut state, transport)?;
+        // A receiver restricted to a subfolder can read page after page with
+        // nothing visible in it, one request each. Reading one page a pass made
+        // 2,000 such revisions a hundred passes (RV09-01), so keep reading while
+        // the pass can still afford what follows a transfer.
+        while state.unseen && self.fetch_within(&mut state, transport, Self::AFTER_TRANSFER)? {}
+        Ok(())
     }
     /// Explicit recovery from an older server backup. The server must contain
     /// an exact prefix of this unscoped queue's retained publications. Ordinary
@@ -910,6 +920,34 @@ impl Store {
         self.fetch_into(&mut self.load()?, transport)
     }
     fn fetch_into(&self, state: &mut State, transport: &mut impl Transport) -> Result<()> {
+        let page = self.checked_page(state, transport)?;
+        self.receive_page(state, transport, page)
+    }
+    /// Read one more page if the transport counts its requests and the page's
+    /// revisions fit in what is left after `reserve`. A page that does not fit
+    /// is set aside unread: the cursor stays, and the next pass starts there.
+    fn fetch_within(
+        &self,
+        state: &mut State,
+        transport: &mut impl Transport,
+        reserve: u32,
+    ) -> Result<bool> {
+        if transport.remaining().is_none_or(|left| left <= reserve) {
+            return Ok(false);
+        }
+        let page = self.checked_page(state, transport)?;
+        let left = transport.remaining().unwrap_or(0);
+        if page.revisions.len() as u32 + reserve > left {
+            return Ok(false);
+        }
+        self.receive_page(state, transport, page)?;
+        Ok(true)
+    }
+    fn checked_page(
+        &self,
+        state: &State,
+        transport: &mut impl Transport,
+    ) -> Result<crate::remote::Page> {
         let page = transport.page(state.cursor)?;
         if page.workspace != state.local.workspace
             || page.revisions.len() > 20
@@ -921,6 +959,14 @@ impl Store {
         {
             return Err(Error::Protocol);
         }
+        Ok(page)
+    }
+    fn receive_page(
+        &self,
+        state: &mut State,
+        transport: &mut impl Transport,
+        page: crate::remote::Page,
+    ) -> Result<()> {
         for revision in &page.revisions {
             let p = transport.fetch(revision.id)?;
             if p.workspace != state.local.workspace || p.revision != *revision {

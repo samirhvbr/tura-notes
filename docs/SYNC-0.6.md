@@ -929,7 +929,12 @@ that Wi-Fi is unmetered. A suspended host may pause; the worker does not promise
 OS wakeups, execution after quit, or mobile background execution.
 
 Each pass is bounded to 48 transport requests plus credential validation, with
-existing page/content limits and checkpointed progress. Transient failures back
+existing page/content limits and checkpointed progress. Within that bound a
+transfer keeps reading pages while the server has more, keeping 21 requests for
+application receipts and the capacity check; a page whose revisions would not
+fit is left unread for the next pass (1.14.6). A receiver restricted to a
+subfolder, whose pages are mostly invisible to it, so reads about 520
+publications a pass instead of 20. Transient failures back
 off exponentially up to one hour; no timestamps choose conflict winners. Power
 and network conditions are checked between requests. **Pause transfer** disables
 the persisted schedule and cancels between requests without waiting for the

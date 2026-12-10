@@ -8,6 +8,51 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.6 - A device sync pass keeps reading pages while its request budget allows
+
+A receiver restricted to a subfolder read one page of the server's history per
+pass (RV09-01, from the review of 09/12). `Store::transfer` called `fetch_into`
+once, and a page holds at most 20 publications, most of them outside the
+subfolder and invisible to it. Since 1.12.27 (#154) the panel said so, *Pending*
+with "Select Transfer now to continue", which made catching up a matter of
+clicks: with the background transport off, 2,000 revisions outside the
+subfolder asked for about a hundred.
+
+A transfer now keeps reading after its first page while the server has more and
+the pass can still afford what follows it. The controller's budget allows 48
+requests a pass; a page costs one, each visible revision one more, and 21 are
+kept for what a pass does after the transfer (up to 20 application receipts and
+the capacity request). A page whose revisions would not fit is set aside
+unread: the cursor stays where it was, and the next pass starts there. Only a
+transport that counts its requests says how many are left
+(`Transport::remaining`, the controller's budget); the CLI's does not, and
+reads one page a transfer as before. The budget is unchanged, so a pass still
+sends at most 48 transport requests.
+
+**Measured on 10/12** against a local `notes-server` on 127.0.0.1, built from
+`master`, with 2,000 notes outside `shared/` and one inside, published by one
+uploader through the CLI. A fresh receiver with a credential scoped to `shared`
+was driven by the application's own `Controller::run`, pass after pass, until
+nothing was left unread. Before the change it took **101 passes**, 20
+revisions each, about four requests a pass; after it, **4 passes** (cursor
+520, 1,040, 1,560, then 2,001), 29 requests a pass with the connection check,
+counted in the server's audit log. Debug builds, 17.4 s against 6.4 s of wall
+time, load average 5.3 and 4.5. The server's rate limits (60 requests a minute
+per credential, 120 per address) were raised in that scratch copy only:
+passes run back to back reach them in seconds, and the application spaces its
+passes two minutes apart. 29 requests stay under the 60 a credential may send
+in a minute; two **Transfer now** clicks inside one minute come close, as an
+unscoped receiver's passes already could.
+
+**Test:** the controller test of #154 now serves one publication a page, with
+40 outside the subfolder and one inside. The first pass spends one request on
+the transfer's check and one on the first page, reads 25 more pages while more
+than 21 requests are left, and stops at cursor 26, still *Pending* with
+`more_to_receive`; the second reads the rest and leaves the note to apply.
+Without the new loop the first pass stops at cursor 1 and the test fails
+(`left: 1`, `right: 26`). `docs/SYNC-0.6.md` says the rule next to the bound of
+48 requests.
+
 ## 1.14.5 - Recovering a deleted note's draft reports the copy even when the draft cannot be removed
 
 1.12.25 (#156) lets the workspace save the draft of a note deleted elsewhere as

@@ -806,6 +806,9 @@ impl<T: Transport> Transport for Budget<'_, T> {
         self.take()?;
         self.inner.capacity()
     }
+    fn remaining(&self) -> Option<u32> {
+        Some(self.requests)
+    }
 }
 
 #[cfg(test)]
@@ -818,6 +821,7 @@ mod tests {
         log: Vec<Publication>,
         capacity: Option<crate::remote::Capacity>,
         scope: Option<&'static str>,
+        page_size: usize,
     }
     impl Peer {
         fn new() -> Self {
@@ -826,6 +830,7 @@ mod tests {
                 log: vec![],
                 capacity: None,
                 scope: None,
+                page_size: 20,
             }
         }
         fn localize(&self, mut revision: Revision) -> Option<Revision> {
@@ -839,7 +844,7 @@ mod tests {
     impl Transport for &RefCell<Peer> {
         fn page(&mut self, cursor: usize) -> Result<Page> {
             let p = self.borrow();
-            let end = (cursor + 20).min(p.log.len());
+            let end = (cursor + p.page_size).min(p.log.len());
             Ok(Page {
                 workspace: p.journal.workspace,
                 revisions: p.log[cursor..end]
@@ -981,10 +986,11 @@ mod tests {
         sender
             .initialize(&source, endpoint.clone(), Mode::Upload, &mut &peer)
             .unwrap();
-        for i in 0..20 {
+        for i in 0..40 {
             fs::write(source.join(format!("outside-{i:02}.md")), b"outside").unwrap();
         }
         sender.stage().unwrap();
+        sender.transfer(&mut &peer).unwrap();
         sender.transfer(&mut &peer).unwrap();
         fs::write(source.join("shared/deadline.md"), b"court deadline").unwrap();
         sender.stage().unwrap();
@@ -992,6 +998,9 @@ mod tests {
 
         endpoint.scope = Some(notes_model::RelPath::parse("shared").unwrap());
         peer.borrow_mut().scope = Some("shared/");
+        // One publication a page: 41 pages, each read with one request, all
+        // but the last showing nothing under `shared/`.
+        peer.borrow_mut().page_size = 1;
         let connection = config(temp.path());
         let receiver = Store::open(Path::new(&connection.state_dir)).unwrap();
         receiver
@@ -1007,8 +1016,11 @@ mod tests {
             })
             .unwrap();
 
+        // RV09-01: a pass keeps reading while its 48 requests allow, keeping
+        // 21 for receipts and capacity. One for the transfer's check, 25
+        // more pages after the first: 26 pages, where it used to read one.
         controller.run_with(true, |_, _| Ok(&peer)).unwrap();
-        assert_eq!(receiver.status().unwrap().cursor, 20);
+        assert_eq!(receiver.status().unwrap().cursor, 26);
         assert!(receiver.receiving().unwrap());
         let snapshot = controller.snapshot().unwrap();
         assert_eq!(snapshot.unapplied, 0);
