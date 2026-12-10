@@ -8,6 +8,30 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.4 - Device sync tells only a receiving device that the server has more to receive
+
+1.12.27 (#154) made a pass end in *Pending* with the reason `more_to_receive`
+while the server still had pages this device had not read, so that a receiver
+restricted to a subfolder stopped saying *Up to date* with notes still to come.
+The reason was chosen from the queue's `unseen` flag alone, and an uploader sets
+that flag too: every transfer reads one page afterwards, to keep its cursor and
+see what other devices publish. So a device that only sends, in a folder where
+another device also publishes, went from *Up to date* to *Pending* with "More
+pages are available on the server. Select Transfer now to continue.", about
+receiving on a device that applies nothing (RV09-02, from the review of
+09/12). Nothing was lost; the text was wrong.
+
+The controller now gives `more_to_receive` only in Receive mode, and an unread
+page no longer keeps an uploader *Pending*: its own job, publishing, is what
+decides that, as it did before 1.12.27. A receiver is unchanged, and the
+receiver test of #154 passes as it was.
+
+**Test:** `an_uploader_behind_the_server_is_not_told_to_receive` pairs two
+uploaders, lets one publish 25 notes, and runs a pass on the other, which reads
+the first page of 20 and is left one page behind. Without the change it fails
+with the reason `Some("more_to_receive")`; with it, the reason is `None` and the
+phase *Up to date*, while the queue still says a page is unread.
+
 ## 1.14.3 - The assistant reaches a provider on this machine directly, never through a proxy
 
 The assistant accepts plain `http` only for this machine (`localhost`,

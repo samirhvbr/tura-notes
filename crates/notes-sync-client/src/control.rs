@@ -456,14 +456,17 @@ impl Controller {
             // server cannot say, and a pass that moved notes has done its job.
             capacity = remote.capacity().ok().flatten().map(|c| c.percent());
             let status = store.status()?;
+            // An uploader fetches pages too, to keep its cursor, but applies
+            // nothing: being behind the server is a receiver's reason only.
+            let receiving = store.source_mode()?.1 == Mode::Receive;
             let reason = if store.receiver_changes()? {
                 Some("saved_receiver_changes")
             } else {
-                status.more_to_receive.then_some("more_to_receive")
+                (receiving && status.more_to_receive).then_some("more_to_receive")
             };
             let pending = reason.is_some()
                 || status.pending > 0
-                || (store.source_mode()?.1 == Mode::Receive
+                || (receiving
                     && status.received > status.applied_revisions + status.superseded_revisions);
             Ok((pending, reason))
         })();
@@ -1030,6 +1033,55 @@ mod tests {
             fs::read(target.join("deadline.md")).unwrap(),
             b"court deadline"
         );
+    }
+
+    /// RV09-02: an uploader reads the server's pages too, to keep its cursor,
+    /// but applies nothing, so "more to receive" is a receiver's reason. An
+    /// uploader behind another device's publications has finished its own job.
+    #[test]
+    fn an_uploader_behind_the_server_is_not_told_to_receive() {
+        let temp = tempfile::tempdir().unwrap();
+        let endpoint = || Endpoint {
+            origin: "https://notes.example/".into(),
+            name: "home".into(),
+            scope: None,
+            allow_private: false,
+        };
+        let (other, mine) = (temp.path().join("other"), temp.path().join("mine"));
+        fs::create_dir(&other).unwrap();
+        fs::create_dir(&mine).unwrap();
+        let peer = RefCell::new(Peer::new());
+        let connection = config(temp.path());
+        let uploader = Store::open(Path::new(&connection.state_dir)).unwrap();
+        uploader
+            .initialize(&mine, endpoint(), Mode::Upload, &mut &peer)
+            .unwrap();
+        let sender = Store::open(&temp.path().join("sender")).unwrap();
+        sender
+            .initialize(&other, endpoint(), Mode::Upload, &mut &peer)
+            .unwrap();
+        for i in 0..25 {
+            fs::write(other.join(format!("n{i:02}.md")), format!("note {i}")).unwrap();
+        }
+        sender.stage().unwrap();
+        sender.transfer(&mut &peer).unwrap();
+        sender.transfer(&mut &peer).unwrap();
+        assert_eq!(peer.borrow().log.len(), 25);
+
+        let controller = Controller::new(&temp.path().join("app-data"));
+        controller.configure(connection).unwrap();
+        controller
+            .conditions(SyncConditions {
+                online: true,
+                metered: Some(false),
+                charging: Some(true),
+            })
+            .unwrap();
+        controller.run_with(true, |_, _| Ok(&peer)).unwrap();
+        assert!(uploader.receiving().unwrap(), "one page is still unread");
+        let snapshot = controller.snapshot().unwrap();
+        assert_eq!(snapshot.reason, None);
+        assert!(matches!(snapshot.phase, DevicePhase::Current));
     }
 
     #[test]

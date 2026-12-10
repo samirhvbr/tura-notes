@@ -940,10 +940,12 @@ of their edits remains the explicit conflict workflow when a remote branch
 exists. Pairing reconciliation does not enable automatic bidirectional capture.
 
 The status distinguishes disabled, offline, pending, syncing, up-to-date,
-conflict and error. Received-but-unapplied content is pending. If a pass ends
-with more pages available, the panel stays pending even when the current page
-contained no revisions visible to the selected subfolder. **Transfer now**
-continues from the saved cursor.
+conflict and error. Received-but-unapplied content is pending. If a receiving
+pass ends with more pages available, the panel stays pending even when the
+current page contained no revisions visible to the selected subfolder.
+**Transfer now** continues from the saved cursor. An uploading device reads
+pages too, to keep its cursor, but applies nothing: being behind the server is
+not a reason for it to be pending (1.14.4).
 Transfers never apply files in the background. Use **Apply received files** with
 the workspace closed, or the existing barrier-protected editor action for
 supported plain-note updates. Acknowledgment uses only durable application receipts.
