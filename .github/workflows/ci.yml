@@ -461,7 +461,10 @@ jobs:
     # compilation evidence for iOS and had none for Android — while Android is
     # the half that can actually be built without Apple hardware. All four ABIs,
     # because `notes-index` bundles SQLite and a C cross-compile is exactly the
-    # thing that breaks per-ABI rather than once.
+    # thing that breaks per-ABI rather than once. Since ADR-114 the two network
+    # clients are in the loop too: their TLS is aws-lc-rs, whose build script
+    # compiles AWS-LC's C for each target. `cargo check` runs that compile but
+    # links nothing, so a missing symbol at link time shows only in a real build.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -487,7 +490,7 @@ jobs:
             u="$(echo "$t" | tr 'a-z-' 'A-Z_')"; l="$(echo "$t" | tr '-' '_')"
             export "CARGO_TARGET_${u}_LINKER=$cc" "CC_${l}=$cc" "AR_${l}=llvm-ar"
             echo "== $t"
-            cargo check --locked --target "$t" -p notes-model -p notes-fs -p notes-markdown -p notes-index -p notes-core
+            cargo check --locked --target "$t" -p notes-model -p notes-fs -p notes-markdown -p notes-index -p notes-core -p notes-sync-client -p notes-ai
           done
           # The Tauri shell on one ABI rather than four. The reason the core is
           # checked on all of them is SQLite's C cross-compile, which breaks per
@@ -511,8 +514,13 @@ jobs:
         with:
           targets: aarch64-apple-ios-sim
       - uses: Swatinem/rust-cache@v2
-      - name: check the shared core including SQLite for iOS
-        run: cargo check --locked --target aarch64-apple-ios-sim -p notes-model -p notes-fs -p notes-markdown -p notes-index -p notes-core
+      # The sync client since ADR-114, for AWS-LC's C build on iOS; `cargo
+      # check` compiles it and links nothing. `notes-ai` is not here: `keyring` 4
+      # refuses to build for iOS without its `protected` feature, which is the iOS
+      # application's keychain decision, not this job's. Its TLS is the same
+      # aws-lc-rs the sync client builds.
+      - name: check the shared core including SQLite, and the sync client, for iOS
+        run: cargo check --locked --target aarch64-apple-ios-sim -p notes-model -p notes-fs -p notes-markdown -p notes-index -p notes-core -p notes-sync-client
 
   # A job that fails on purpose, so the red path of the nightly alert can be
   # exercised for real (`alert: drill` on a manual run of master, ADR-113).

@@ -8,6 +8,25 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.0 - CI checks the two network clients for every Android ABI and the sync client for iOS
+
+AWS-LC is C, and `aws-lc-sys` compiles it per target, which is the kind of
+build that breaks per architecture rather than once. `android-core` checked the
+application on arm64 only and the core on all four ABIs, and neither network
+client was in the loop. Now `notes-sync-client` and `notes-ai` are checked for
+`aarch64`, `armv7`, `i686` and `x86_64` Android. `ios-core` adds the sync
+client. `notes-ai` stays out of it, with the reason beside the job: `keyring` 4
+refuses to build for iOS without its `protected` feature, which is the iOS
+application's keychain decision and has nothing to do with TLS. Its TLS is the
+same aws-lc-rs build the sync client checks.
+
+What this proves is limited, and the job says so: `cargo check` runs the C
+compile and links nothing. A symbol missing at link time, like the
+`___chkstk_darwin` that an iOS link needed `IPHONEOS_DEPLOYMENT_TARGET` for on
+10/12, shows only in a real build, and no job here links for iOS, so none sets
+it. `android-core` runs on every push; `ios-core` runs on a minor, every night
+and on a manual run (ADR-103).
+
 ## 1.14.0 - The sync client and the assistant name aws-lc-rs for TLS and offer X25519MLKEM768 first
 
 `rustls` 0.23.48 deprecated its *ring* provider because *ring* has no
