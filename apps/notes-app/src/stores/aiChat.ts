@@ -68,6 +68,10 @@ export interface Turn {
   /** The selection's text and note, for the user's turn: what a
    *  `replace_selection` is allowed to replace. */
   shared?: { path: string | null; text: string };
+  /** The note of the server's that was open when this question was sent. The
+   *  assistant cannot read one (ADR-100), so the chat says, under the question,
+   *  that it did not go; `selection` is whether a selection made in it did. */
+  remote?: { path: string; selection: boolean };
   /** Tool calls that arrived with this reply, until the turn ends. */
   tools?: ipc.AiTool[];
   /** What became of them. */
@@ -84,7 +88,9 @@ interface ChatState {
   includeCurrent: boolean;
   includeSelection: boolean;
   provider: string | null;
-  send: (text: string, current: string | null) => Promise<void>;
+  /** `remote` is the note of the server's that is open, if one is: it is not
+   *  sent, only remembered on the question so the chat can say so. */
+  send: (text: string, current: string | null, remote?: string | null) => Promise<void>;
   stop: () => Promise<void>;
   /** Take back what a card says the assistant did, if it can still be taken back. */
   undoEdit: (turnId: number, cardId: number) => boolean;
@@ -295,7 +301,7 @@ export const useAiChat = create<ChatState>((set, get) => {
     includeSelection: true,
     provider: null,
 
-    send: async (text, current) => {
+    send: async (text, current, remote = null) => {
       const state = get();
       const question = text.trim();
       if (state.busy || !question) return;
@@ -319,6 +325,7 @@ export const useAiChat = create<ChatState>((set, get) => {
         content: question,
         state: "done",
         shared: selection.trim() ? { path: current, text: selection } : undefined,
+        remote: remote ? { path: remote, selection: !!selection.trim() } : undefined,
       };
       const replyTurn: Turn = { id: next++, role: "assistant", content: "", state: "streaming" };
       early = [];

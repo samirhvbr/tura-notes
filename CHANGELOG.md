@@ -8,6 +8,37 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.13.4 - The assistant says, under the question, that a note on the server was not sent
+
+With a note of the server's open, the assistant did not receive it and answered
+by asking for the text to be pasted. The only sign of why was a grey line beside
+the chips, "A note on the server cannot be sent yet", which is not where anyone
+looks while reading a reply. This is the first half of the owner's idea N14-01;
+reading and editing a server note from the chat is the second half, and stays
+open because it changes ADR-100's rule that the page supplies only the selection.
+
+What a question carries with a server note open was read from the code before
+anything was written. The note itself never goes: `current` is set only in the
+local view. A selection does go, because the remote editor is the same `Editor`
+and registers the same selection reader; it arrives as a `<selection>` that
+names no note. The model cannot change the note, because the remote editor
+registers no edit bridge and an edit is allowed only on a path listed in `sent`.
+Local notes attached through the finder go as before.
+
+So the question remembers which server note was open, and the chat prints one
+of two lines under it, marked like a warning. Without a selection: the note is
+on the server, was not sent, and selecting the part wanted in the editor sends
+that. With one: only the selection went, and the assistant can neither read the
+rest of the note nor change it. Both are in English and Portuguese. Nothing in
+the request changed, and the grey line before sending stays.
+
+Text and interface only, so no new test, per the 30/10 rule; no existing test
+broke. It was checked on screen, in both languages, with the real chat, the real
+remote editor and the real stylesheet under Vite, and Tauri's own `mockIPC`
+standing in for the Rust side: one question without a selection, then one with
+line 3 selected in the remote editor. Gate 48 of 48 in 4 min 11 s, with a load
+average of 5.8 to 17.6 from other sessions on this machine.
+
 ## 1.13.3 - Five documents that had fallen behind now say what was measured on 10/12
 
 Golden rule 4 says a document made stale by a change is fixed in the same pass.

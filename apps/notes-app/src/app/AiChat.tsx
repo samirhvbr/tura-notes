@@ -5,6 +5,7 @@ import { t } from "../i18n";
 import { useAi, usable } from "../stores/ai";
 import { useAiChat, type EditCard, type Turn } from "../stores/aiChat";
 import { useEditor } from "../stores/editor";
+import { useRemoteDoc } from "../stores/remoteDoc";
 import { useUi } from "../stores/ui";
 import { useSelection } from "../editor/selection";
 
@@ -68,6 +69,7 @@ function Conversation({ overview }: { overview: ipc.AiOverview }) {
   const doc = useEditor((s) => s.doc);
   const mainView = useUi((s) => s.mainView);
   const selected = useSelection((s) => s.chars);
+  const remotePath = useRemoteDoc((s) => s.doc?.path ?? null);
   const [text, setText] = useState("");
   const [attaching, setAttaching] = useState(false);
   const log = useRef<HTMLDivElement>(null);
@@ -75,6 +77,9 @@ function Conversation({ overview }: { overview: ipc.AiOverview }) {
   // Only a local note can be read by the core; a note of the server's cannot be sent yet.
   const current = mainView === "local" && doc ? doc.path : null;
   const remote = mainView === "remote";
+  // Not sent: kept on the question, so the reply's silence about it is explained
+  // where the user reads the reply.
+  const openRemote = remote ? remotePath : null;
 
   useEffect(() => {
     const el = log.current;
@@ -85,7 +90,7 @@ function Conversation({ overview }: { overview: ipc.AiOverview }) {
     const question = text;
     if (!question.trim() || chat.busy) return;
     setText("");
-    void chat.send(question, current);
+    void chat.send(question, current, openRemote);
   };
 
   const name = (path: string) => path.split("/").pop() ?? path;
@@ -267,6 +272,7 @@ function Message({ turn }: { turn: Turn }) {
       {mine && items && items.length > 0 && (
         <p className="note">{t("ai.chat.sent", { items: items.join(", ") })}</p>
       )}
+      {mine && turn.remote && <RemoteNotice remote={turn.remote} />}
       {ending[turn.state] && <p className="note">{ending[turn.state]}</p>}
       {turn.edits?.map((card) => (
         <EditCardView key={card.id} turn={turn.id} card={card} />
@@ -288,6 +294,20 @@ function Message({ turn }: { turn: Turn }) {
         </button>
       )}
     </article>
+  );
+}
+
+/**
+ * Under a question asked with a note of the server's open: what of that note did
+ * not go, and what the user can do. A selection made in the remote editor is the
+ * one part of it that is sent; the rest the assistant can neither read nor change.
+ */
+function RemoteNotice({ remote }: { remote: NonNullable<Turn["remote"]> }) {
+  const name = remote.path.split("/").pop() ?? remote.path;
+  return (
+    <p className="ai-remote" role="note">
+      {remote.selection ? t("ai.chat.remoteSelectionOnly", { name }) : t("ai.chat.remoteNotSent", { name })}
+    </p>
   );
 }
 

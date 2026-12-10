@@ -35,6 +35,8 @@
   "ai.chat.provider": "Provider",
   "ai.chat.refusal": "The model declined to answer.",
   "ai.chat.remoteNote": "A note on the server cannot be sent yet.",
+  "ai.chat.remoteNotSent": "{name} is on the server and was not sent. Select the part you want in the editor and ask again.",
+  "ai.chat.remoteSelectionOnly": "Only your selection from {name} was sent. The assistant cannot read the rest of a note on the server, or change it.",
   "ai.chat.remove": "Do not send {name}",
   "ai.chat.selection": "Selection ({count})",
   "ai.chat.send": "Send",

@@ -70,8 +70,12 @@ conversation:
   the start, and the chat says so), 200 000 a turn (over it, the turn is refused
   whole rather than half-sent), 40 messages, 30 000 characters a message.
 
-A note on the server cannot be sent yet. The conversation is held in memory and
-ends with the window; nothing is written to disk. Nothing is logged with its
+A note on the server cannot be sent yet. A selection made in it does go, as a
+selection that names no note, and the assistant can change nothing of it. Since
+1.13.4 the chat says so under every question asked with one open, in the
+conversation where the reply is read: that the note did not go and how to send a
+part of it, or that only the selection went. The conversation is held in memory
+and ends with the window; nothing is written to disk. Nothing is logged with its
 content.
 
 Text inside `<notes>` is marked as the user's reference material, not
