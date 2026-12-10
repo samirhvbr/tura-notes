@@ -565,7 +565,7 @@ an IPC type.
 | | `conflict_resolve(note_id, choice: KeepLocal \| UseDisk \| SaveAsCopy)` | `OpenedNote` |
 | | `draft_resolve(note_id, choice: Restore \| Discard)` | `OpenedNote` |
 | | `draft_list_missing_notes(workspace)` | `Vec<DraftInfo>` for drafts whose original file is gone |
-| | `draft_recover_missing_note(workspace, note_id)` | Path of the new copy as `RelPath` |
+| | `draft_recover_missing_note(workspace, note_id)` | `RecoveredDraft` — the new copy's `RelPath` and `draft_removed`, `false` when the copy was published but the draft could not be removed (1.14.5) |
 | entries | `dir_create(dir, name)` | `Entry` |
 | | `entry_rename(path, new_name)` | `Entry` — same `NoteId` |
 | | `entry_move(path, to_dir)` | `Entry` — same `NoteId`; `Unsupported` across volumes in 0.1 |

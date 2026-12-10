@@ -43,6 +43,20 @@ pub struct DraftInfo {
     pub written_at: String,
 }
 
+/// What recovering the draft of a deleted note produced.
+///
+/// The copy is published first and the draft removed after it. A removal that
+/// fails does not undo a publication that succeeded, so the copy is still the
+/// answer; `draft_removed` says whether the draft is gone too.
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RecoveredDraft {
+    pub path: RelPath,
+    /// `false` when the copy exists but the draft could not be removed: it
+    /// stays listed, and saving it again would publish a second copy.
+    pub draft_removed: bool,
+}
+
 /// A draft on disk: one file, one atomic write, bytes preserved exactly.
 ///
 /// Header line of JSON, `\n`, then the buffer verbatim. Two files (`meta.json`
@@ -214,7 +228,7 @@ impl WorkspaceService {
         &mut self,
         workspace: WorkspaceId,
         note_id: NoteId,
-    ) -> Result<RelPath, CoreError> {
+    ) -> Result<RecoveredDraft, CoreError> {
         let open = self.open()?;
         if open.id != workspace {
             return Err(CoreError::NoWorkspace);
@@ -271,12 +285,20 @@ impl WorkspaceService {
                     copy
                 };
                 open.arm(&copy, notes_fs::hash(&draft.bytes));
+                // A failed publication leaves the original draft intact.
                 open.fs.create_new(&copy, &draft.bytes)?;
                 self.invalidate_paths();
-                // A failed publication leaves the original draft intact.
-                discard_locked(&drafts_dir, note_id, draft.info.buffer_version)?;
+                // From here the copy exists. Failing to remove the draft is
+                // reported with the copy, not instead of it: an error here
+                // would tell the user the save failed, and a second click
+                // would publish a second copy (RV09-04).
+                let draft_removed =
+                    discard_locked(&drafts_dir, note_id, draft.info.buffer_version).is_ok();
                 self.open_mut()?.suspended.remove(&note_id);
-                Ok(copy)
+                Ok(RecoveredDraft {
+                    path: copy,
+                    draft_removed,
+                })
             })?
         })?
     }

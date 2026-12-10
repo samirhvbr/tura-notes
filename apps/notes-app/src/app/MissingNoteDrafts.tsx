@@ -26,12 +26,14 @@ export function MissingNoteDrafts({ workspace }: { workspace: ipc.WorkspaceInfo 
         useEditor.getState().doc?.noteId === noteId) return;
     setBusy(true);
     try {
-      const copy = await ipc.draftRecoverMissingNote(workspace.id, noteId);
+      const { path: copy, draft_removed } = await ipc.draftRecoverMissingNote(workspace.id, noteId);
       if (useWorkspace.getState().info !== workspace) return;
-      setDrafts((current) => current.filter((draft) => draft.note_id !== noteId));
+      // The copy exists either way. A draft that could not be removed is still
+      // listed, and saving it again would publish a second copy, so say so.
+      if (draft_removed) setDrafts((current) => current.filter((draft) => draft.note_id !== noteId));
       const parent = copy.includes("/") ? copy.slice(0, copy.lastIndexOf("/")) as ipc.RelPath : ipc.ROOT;
       const { note, refresh } = useWorkspace.getState();
-      note(t("draft.missing.saved", { path: copy }));
+      note(t(draft_removed ? "draft.missing.saved" : "draft.missing.savedKept", { path: copy }));
       await refresh(parent);
     } catch (error) {
       if (useWorkspace.getState().info === workspace) useWorkspace.getState().fail(error);

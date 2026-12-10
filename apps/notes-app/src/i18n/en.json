@@ -264,6 +264,7 @@
   "draft.missing.copyLabel": "Save the draft of {path} as a copy",
   "draft.missing.readOnly": "This workspace is read-only. The drafts are still on this device.",
   "draft.missing.saved": "Draft recovered as {path}.",
+  "draft.missing.savedKept": "Draft recovered as {path}, but the draft could not be removed from this device. It is still listed: saving it again would make a second copy.",
   "draft.missing.title": "Drafts for missing files ({count})",
   "draft.restore": "Restore draft",
   "editor.pickANote": "Open a note from the sidebar, or create one.",

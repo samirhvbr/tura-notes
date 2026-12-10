@@ -51,6 +51,7 @@ import type { Entry } from "./generated/Entry";
 import type { NoteId } from "./generated/NoteId";
 import type { OpenedNote } from "./generated/OpenedNote";
 import type { RelPath } from "./generated/RelPath";
+import type { RecoveredDraft } from "./generated/RecoveredDraft";
 import type { SaveResult } from "./generated/SaveResult";
 import type { QuickMatch } from "./generated/QuickMatch";
 import type { QuickOpen } from "./generated/QuickOpen";
@@ -71,7 +72,7 @@ export type {
   BaseRev, ChangeKind, ConflictChoice, ConflictKind, ConflictSnapshot,
   Conflicts, CoreError, CoreEvent, DeleteKind, Deleted, DocStatus, DraftChoice,
   DraftInfo, DraftReason, Document, Entry, Eol, Heading, Link, LinkKind, NoteId,
-  OpenedNote, QuickMatch, QuickOpen, Reconciled, RelPath, Rendered, SaveResult,
+  OpenedNote, QuickMatch, QuickOpen, RecoveredDraft, Reconciled, RelPath, Rendered, SaveResult,
   SearchHit, SearchId, SearchMode, SearchOpts, SearchProgress, Session, Settings,
   Tab, Span, Task, WatchStatus, WorkspaceInfo, WorkspaceEntry,
 };
@@ -336,7 +337,7 @@ export const draftList = () => invoke<DraftInfo[]>("draft_list");
 export const draftListMissingNotes = (workspace: WorkspaceId) =>
   invoke<DraftInfo[]>("draft_list_missing_notes", { workspace });
 export const draftRecoverMissingNote = (workspace: WorkspaceId, noteId: NoteId) =>
-  invoke<RelPath>("draft_recover_missing_note", { workspace, noteId });
+  invoke<RecoveredDraft>("draft_recover_missing_note", { workspace, noteId });
 export const draftResolve = (noteId: NoteId, choice: DraftChoice) =>
   invoke<OpenedNote>("draft_resolve", { noteId, choice });
 

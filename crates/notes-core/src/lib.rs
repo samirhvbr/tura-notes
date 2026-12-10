@@ -43,7 +43,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 pub use conflicts::{ConflictChoice, ConflictSnapshot, Conflicts, Side};
-pub use drafts::{DraftInfo, DraftReason};
+pub use drafts::{DraftInfo, DraftReason, RecoveredDraft};
 pub use notes_fs::DeleteOutcome;
 pub use preview::{Asset, Document, Rendered};
 pub use reconcile::{ChangeKind, ConflictKind, CoreEvent, Reconciled};

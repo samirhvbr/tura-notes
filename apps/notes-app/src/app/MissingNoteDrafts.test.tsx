@@ -47,13 +47,26 @@ async function openRecovery() {
 
 it("offers the missing file's draft without an open tab and reports the new copy", async () => {
   vi.mocked(ipc.draftListMissingNotes).mockResolvedValueOnce([draft]).mockResolvedValue([]);
-  vi.mocked(ipc.draftRecoverMissingNote).mockResolvedValue("folder/notes (local).md");
+  vi.mocked(ipc.draftRecoverMissingNote).mockResolvedValue({ path: "folder/notes (local).md", draft_removed: true });
 
   fireEvent.click(await openRecovery());
   await waitFor(() => expect(useWorkspace.getState().notice).toBe("Draft recovered as folder/notes (local).md."));
   expect(ipc.draftRecoverMissingNote).toHaveBeenCalledWith(workspace.id, draft.note_id);
   expect(ipc.treeList).toHaveBeenCalledWith("folder");
   expect(screen.queryByText("Drafts for missing files (1)")).not.toBeInTheDocument();
+});
+
+it("reports the copy and keeps the draft listed when the draft could not be removed", async () => {
+  vi.mocked(ipc.draftRecoverMissingNote).mockResolvedValue({ path: "folder/notes (local).md", draft_removed: false });
+
+  fireEvent.click(await openRecovery());
+  await waitFor(() => expect(useWorkspace.getState().notice).toBe(
+    "Draft recovered as folder/notes (local).md, but the draft could not be removed from this device. " +
+    "It is still listed: saving it again would make a second copy.",
+  ));
+  expect(useWorkspace.getState().error).toBeNull();
+  expect(ipc.treeList).toHaveBeenCalledWith("folder");
+  expect(screen.getByText("Drafts for missing files (1)")).toBeInTheDocument();
 });
 
 it("keeps the action available if publishing the copy fails", async () => {
@@ -68,13 +81,13 @@ it("keeps the action available if publishing the copy fails", async () => {
 });
 
 it("does not refresh a different workspace when the recovery reply is delayed", async () => {
-  let finish!: (path: ipc.RelPath) => void;
+  let finish!: (recovered: ipc.RecoveredDraft) => void;
   vi.mocked(ipc.draftRecoverMissingNote).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
   fireEvent.click(await openRecovery());
 
   await act(async () => {
     useWorkspace.setState({ info: { ...workspace, id: "new-workspace", root: "/different" } });
-    finish("folder/notes (local).md");
+    finish({ path: "folder/notes (local).md", draft_removed: true });
   });
 
   expect(useWorkspace.getState().notice).toBeNull();

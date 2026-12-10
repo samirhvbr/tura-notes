@@ -8,6 +8,42 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.5 - Recovering a deleted note's draft reports the copy even when the draft cannot be removed
+
+1.12.25 (#156) lets the workspace save the draft of a note deleted elsewhere as
+a new note. It publishes the copy first and removes the draft after it, so that
+a failed publication leaves the draft for another attempt. But a removal that
+failed after the copy was published also returned an error: the screen said the
+save had failed, the draft stayed in the list, and a second click published a
+second copy, `nota (local 2).md` (RV09-04, from the review of 09/12). Nothing
+was lost, but the screen called a save that worked a failure.
+
+`recover_missing_note_draft` now answers with a `RecoveredDraft`: the copy's
+path and `draft_removed`. A failed removal is reported with the copy instead of
+replacing it. The banner then says the draft was recovered as that path, that
+the draft could not be removed from this device and is still listed, and that
+saving it again would make a second copy; the draft stays in the list. When the
+removal works, nothing changes on screen. The new strings are in English and
+Portuguese.
+
+**Tests:** `a_draft_that_cannot_be_removed_is_reported_with_its_published_copy`
+makes the drafts directory read-only after the draft is written (skipped as
+root, which the permission bits do not stop, as in the Arch container). The copy
+is published, the answer names it with `draft_removed: false`, and the draft is
+still listed. Put back the old `?` on the removal and the test fails on the
+error. The banner's test, with `draft_removed: false`, fails if the component
+drops the draft from the list or shows the plain "recovered" notice.
+
+**RV09-03, recorded here as the review asked.** #156 also changed
+`copy_name`: an I/O error while checking a candidate name now comes back as that
+error, instead of being taken as "name taken" for 999 candidates and ending in a
+misleading `AlreadyExists`. `copy_name` is shared, so the change applies to the
+conflict's **Save as copy** (`ConflictChoice::SaveAsCopy` in
+`crates/notes-core/src/lib.rs`) as well as to this recovery. It is an
+improvement with no test of its own: reverting only that change fails nothing.
+No test is added for it, because it is an I/O error reported under its own name,
+not data at risk.
+
 ## 1.14.4 - Device sync tells only a receiving device that the server has more to receive
 
 1.12.27 (#154) made a pass end in *Pending* with the reason `more_to_receive`

@@ -11,8 +11,8 @@ use std::sync::Mutex;
 use notes_core::search::{QuickOpen, SearchId, SearchOpts, SearchProgress};
 use notes_core::{
     ConflictChoice, Conflicts, Deleted, Document, DraftChoice, DraftInfo, DraftReason, OpenedNote,
-    Reconciled, Rendered, SaveResult, Session, Settings, WorkspaceEntry, WorkspaceInfo,
-    WorkspaceService,
+    Reconciled, RecoveredDraft, Rendered, SaveResult, Session, Settings, WorkspaceEntry,
+    WorkspaceInfo, WorkspaceService,
 };
 use notes_model::{BaseRev, CoreError, Entry, NoteId, RelPath, WorkspaceId};
 use serde::Serialize;
@@ -505,7 +505,7 @@ pub fn draft_recover_missing_note(
     app: State<'_, App>,
     workspace: WorkspaceId,
     note_id: NoteId,
-) -> R<RelPath> {
+) -> R<RecoveredDraft> {
     svc(&app)?.recover_missing_note_draft(workspace, note_id)
 }
 

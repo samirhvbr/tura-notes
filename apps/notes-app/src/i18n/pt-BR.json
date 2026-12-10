@@ -264,6 +264,7 @@
   "draft.missing.copyLabel": "Salvar uma cópia do rascunho de {path}",
   "draft.missing.readOnly": "Esta pasta está aberta somente para leitura. Os rascunhos continuam neste dispositivo.",
   "draft.missing.saved": "Rascunho recuperado em {path}.",
+  "draft.missing.savedKept": "Rascunho recuperado em {path}, mas não foi possível removê-lo deste dispositivo. Ele continua na lista: salvá-lo de novo criaria uma segunda cópia.",
   "draft.missing.title": "Rascunhos de arquivos ausentes ({count})",
   "draft.restore": "Restaurar rascunho",
   "editor.pickANote": "Abra uma nota na barra lateral, ou crie uma.",

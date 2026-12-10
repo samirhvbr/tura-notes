@@ -374,9 +374,11 @@ fn recovers_a_deleted_notes_draft_after_restarting() {
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].note_id, opened.note_id);
     assert_eq!(listed[0].path, opened.path);
-    let copy = restarted
+    let recovered = restarted
         .recover_missing_note_draft(workspace, opened.note_id)
         .unwrap();
+    assert!(recovered.draft_removed);
+    let copy = recovered.path;
     assert_eq!(copy, rel("nota (local 2).md"));
     let recovered = restarted.open_note(&copy).unwrap();
     assert_eq!(recovered.text, text);
@@ -449,7 +451,8 @@ fn a_missing_parent_recovers_to_the_workspace_root() {
     let copy = f
         .svc
         .recover_missing_note_draft(workspace, opened.note_id)
-        .unwrap();
+        .unwrap()
+        .path;
     assert_eq!(copy, rel("child (local).md"));
     assert_eq!(
         std::fs::read(f.work.path().join(copy.as_str())).unwrap(),
@@ -488,12 +491,58 @@ fn a_failed_draft_copy_keeps_the_draft_and_allows_retry() {
     let copy = f
         .svc
         .recover_missing_note_draft(workspace, opened.note_id)
-        .unwrap();
+        .unwrap()
+        .path;
     assert_eq!(
         std::fs::read(f.work.path().join(copy.as_str())).unwrap(),
         b"retained"
     );
     assert!(!original.exists());
+}
+
+/// RV09-04: the copy is published before the draft is removed. When the
+/// removal fails, recovery still answers with the copy and says the draft is
+/// still there, instead of calling a published copy a failure.
+#[cfg(unix)]
+#[test]
+fn a_draft_that_cannot_be_removed_is_reported_with_its_published_copy() {
+    use std::os::unix::fs::PermissionsExt;
+    // Root ignores the permission bits, so the failure cannot be arranged.
+    if unsafe { libc::geteuid() } == 0 {
+        eprintln!("skipped: running as root, which cannot be denied removing a file");
+        return;
+    }
+    let mut f = setup();
+    let opened = f.svc.open_note(&rel("nota.md")).unwrap();
+    let workspace = f.svc.workspace_id().unwrap();
+    std::fs::remove_file(f.work.path().join("nota.md")).unwrap();
+    f.svc
+        .write_draft(
+            opened.note_id,
+            "retained",
+            1,
+            &opened.base_rev,
+            DraftReason::Conflict,
+        )
+        .unwrap();
+    let drafts = notes_core::paths::drafts_dir(&notes_core::paths::workspace_dir(
+        f.svc.data_dir(),
+        workspace,
+    ));
+    let original = std::fs::metadata(&drafts).unwrap().permissions();
+    std::fs::set_permissions(&drafts, std::fs::Permissions::from_mode(0o555)).unwrap();
+
+    let recovered = f.svc.recover_missing_note_draft(workspace, opened.note_id);
+    std::fs::set_permissions(&drafts, original).unwrap();
+
+    let recovered = recovered.unwrap();
+    assert_eq!(recovered.path, rel("nota (local).md"));
+    assert!(!recovered.draft_removed);
+    assert_eq!(
+        std::fs::read(f.work.path().join("nota (local).md")).unwrap(),
+        b"retained"
+    );
+    assert_eq!(f.svc.missing_note_drafts(workspace).unwrap().len(), 1);
 }
 
 #[cfg(unix)]
@@ -526,7 +575,8 @@ fn recovery_uses_a_portable_fallback_for_long_and_nonportable_names() {
         let copy = f
             .svc
             .recover_missing_note_draft(workspace, opened.note_id)
-            .unwrap();
+            .unwrap()
+            .path;
         assert_eq!(copy, rel(expected));
         assert_eq!(
             std::fs::read(f.work.path().join(expected)).unwrap(),
