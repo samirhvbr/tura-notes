@@ -121,7 +121,7 @@ windows_target_ready() {
 
 if why=$(windows_target_ready); then
   step "clippy (windows)"   cargo clippy --target x86_64-pc-windows-gnu \
-                              -p notes-model -p notes-fs -p notes-core -p notes-markdown -p notes-index -p notes-mcp -p notes-server -p notes-sync -p notes-sync-client \
+                              -p notes-model -p notes-fs -p notes-core -p notes-markdown -p notes-index -p notes-mcp -p notes-server -p notes-sync -p notes-sync-client -p notes-app \
                               --all-targets -- -D warnings
 elif [ -n "${NOTES_NO_WINDOWS_CHECK:-}" ]; then
   # The declared escape hatch is the one way this is not a failure: somebody

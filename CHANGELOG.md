@@ -8,6 +8,22 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.13.6 - The gate's Windows clippy checks the application too, the only build on this Mac that is not macOS
+
+The local gate runs clippy natively, which on this Mac means macOS, and for
+`x86_64-pc-windows-gnu`, but the Windows step listed every crate except the
+application. So nothing local compiled the application the way Linux and
+Windows do, and 1.13.5 passed the gate with code that Linux's `-D warnings`
+refuses. The step now includes `-p notes-app`; the application builds for that
+target with the MinGW already required. CI is unchanged: it never ran this step, and its Linux job is what
+caught the break.
+
+Measured: with 1.13.5's `pairing.rs` the step fails and names `LinkOutcome`
+and `deliver`, the two items the Linux job named; with 1.13.6's it passes.
+The complete local gate passed 48 of 48 steps in 2 min 48 s, the Windows
+clippy step in 8 s with the application in it (warm: the application had been
+built for that target once already), at a load average of 5.3 to 10.3.
+
 ## 1.13.6 - The tura:// link check is compiled only on macOS and in tests, which turns Linux green again
 
 The push of 1.13.5 failed one CI job, `rust (ubuntu-latest)`: clippy with
