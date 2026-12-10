@@ -8,6 +8,20 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.13.6 - The tura:// link check is compiled only on macOS and in tests, which turns Linux green again
+
+The push of 1.13.5 failed one CI job, `rust (ubuntu-latest)`: clippy with
+`-D warnings` found `LinkOutcome` and `deliver` never used on Linux, where only
+the macOS handler and the test call them. The Release had already been
+published by then. Both, and the `Mutex` import that only they need, are now
+compiled on macOS and in tests, with the reason beside them: only macOS
+registers the scheme. Nothing changes in what any platform does; `Waiting`
+still carries the kept link everywhere, because the paste path reads it.
+
+Measured: clippy for the application with warnings denied passes on macOS and
+for `x86_64-pc-windows-gnu`, which takes the same non-macOS path as Linux, and
+the pairing test passes.
+
 ## 1.13.5 - On macOS, the tura:// sign-in link brings the application back and finishes the sign-in
 
 Signing in with the owner's site ended, on every desktop, with the browser

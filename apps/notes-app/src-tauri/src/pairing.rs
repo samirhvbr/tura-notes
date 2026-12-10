@@ -18,7 +18,7 @@ use crate::commands::App;
 use notes_model::CoreError;
 use notes_sync_client::pairing::{self, Paired, Pending};
 use notes_sync_client::remote::KEYCHAIN_PREFIX;
-use serde::Serialize;
+#[cfg(any(target_os = "macos", test))]
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::State;
@@ -43,7 +43,12 @@ pub struct Waiting {
 
 /// What became of a `tura://` link the system handed to the application. This,
 /// and nothing of the link, is what the page is told.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+///
+/// Only macOS registers the scheme (`tauri.macos.conf.json`), so elsewhere this
+/// and [`deliver`] exist for the tests alone; on Linux and Windows the address
+/// is pasted.
+#[cfg(any(target_os = "macos", test))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LinkOutcome {
     /// It is the way back of the sign-in this application started: kept, for the
@@ -61,6 +66,7 @@ pub enum LinkOutcome {
 /// Only a sign-in the person started here, still within [`WAIT`], and only with
 /// its own `state`. Nothing is exchanged here: that is [`pair_finish`], which
 /// checks the address again.
+#[cfg(any(target_os = "macos", test))]
 pub fn deliver(slot: &Mutex<Option<Waiting>>, link: &str) -> LinkOutcome {
     let Ok(mut waiting) = slot.lock() else {
         return LinkOutcome::NoSignIn;
