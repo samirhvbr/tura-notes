@@ -9,6 +9,15 @@ import { askConfirm, askText } from "../app/dialog";
 import { Menu, type MenuRow } from "../app/Menu";
 import * as ipc from "../ipc";
 import { ROOT, type Entry, type RelPath } from "../ipc";
+import { inSandbox } from "../app/platform";
+
+/**
+ * The ⋮ button's name, which a screen reader reads: on a phone it says to tap,
+ * since there is no right click (the same wording the new-note dialog uses
+ * there since 1.14.11). The server's tree uses it too.
+ */
+export const actionsHint = (path: string) =>
+  inSandbox() ? t("tree.actions.hint.touch", { path }) : t("tree.actions.hint", { path });
 
 /** Lazy tree: a directory is listed when it is first expanded, never up front. */
 export function Tree() {
@@ -140,7 +149,7 @@ function Row({
         className="row-more"
         aria-haspopup="menu"
         aria-expanded={menu}
-        aria-label={t("tree.actions.hint", { path: entry.path })}
+        aria-label={actionsHint(entry.path)}
         onClick={(e) => {
           e.stopPropagation();
           setMenu((m) => !m);
@@ -152,7 +161,7 @@ function Row({
         rows={rows}
         open={menu}
         onClose={() => setMenu(false)}
-        label={t("tree.actions.hint", { path: entry.path })}
+        label={actionsHint(entry.path)}
         align="end"
         trigger={trigger}
       />

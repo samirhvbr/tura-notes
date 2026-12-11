@@ -511,6 +511,7 @@
   "toolbar.link": "Link",
   "toolbar.list": "Lista com marcadores",
   "tree.actions.hint": "{path} — botão direito para renomear, duplicar, mover e excluir",
+  "tree.actions.hint.touch": "{path} — toque para renomear, duplicar, mover e excluir",
   "tree.create.where": "É criada na raiz do workspace. Para criar dentro de uma pasta, clique nela com o botão direito.",
   "tree.create.where.touch": "É criada na raiz do workspace. Para criar dentro de uma pasta, toque no ⋮ ao lado dela.",
   "tree.delete": "Excluir…",

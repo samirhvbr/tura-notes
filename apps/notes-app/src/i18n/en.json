@@ -511,6 +511,7 @@
   "toolbar.link": "Link",
   "toolbar.list": "Bullet list",
   "tree.actions.hint": "{path} — right-click for rename, duplicate, move and delete",
+  "tree.actions.hint.touch": "{path} — tap for rename, duplicate, move and delete",
   "tree.create.where": "It is created in the workspace root. To create inside a folder, right-click the folder.",
   "tree.create.where.touch": "It is created in the workspace root. To create it inside a folder, tap the ⋮ beside that folder.",
   "tree.delete": "Delete…",

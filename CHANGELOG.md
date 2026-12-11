@@ -8,6 +8,24 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.12 - On iOS the ⋮ button's accessible name says to tap
+
+The ⋮ beside each row of the file tree, and of the server's tree, is named for
+a screen reader "{path} — right-click for rename, duplicate, move and
+delete". `1.14.11` gave the dialogs touch wording on iOS but left this one,
+so VoiceOver would have read "right-click" on a phone.
+
+`actionsHint` in `explorer/Tree.tsx` now picks the name: on iOS, which
+`inSandbox()` answers as `1.14.11` does for the dialogs, it is "{path} — tap
+for rename, duplicate, move and delete" ("toque para renomear, duplicar, mover
+e excluir"); everywhere else it is the desktop's sentence, unchanged. Both
+trees and both places each uses it, the button's `aria-label` and the menu's,
+go through it. Read from the page through the Simulator's web inspector on
+11/12, in English and in Portuguese: the button carries the new sentence. The
+Accessibility Inspector was not used, and hearing it from VoiceOver stays a
+device row in `ACCEPTANCE-0.4.md`, whose note about the old wording is
+replaced. No test: it is a label.
+
 ## 1.14.12 - On a phone pinch-to-zoom works again, and focusing a field still does not zoom
 
 `1.14.10` stopped iOS from zooming the page into the editor by adding

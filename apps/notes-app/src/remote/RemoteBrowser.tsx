@@ -26,6 +26,7 @@ import { remoteFolderPath, remoteNotePath } from "./names";
 import { useRemoteListSync } from "./useRemoteSync";
 import { SignIn } from "../app/SignIn";
 import { remoteErrorText } from "./errorText";
+import { actionsHint } from "../explorer/Tree";
 
 // Other modules import it from here as they always did.
 export { remoteErrorText };
@@ -242,7 +243,7 @@ function RemoteDirRow({
           className="row-more"
           aria-haspopup="menu"
           aria-expanded={menu}
-          aria-label={t("tree.actions.hint", { path: dir.path })}
+          aria-label={actionsHint(dir.path)}
           onClick={(e) => {
             e.stopPropagation();
             setMenu((m) => !m);
@@ -254,7 +255,7 @@ function RemoteDirRow({
           rows={rows}
           open={menu}
           onClose={() => setMenu(false)}
-          label={t("tree.actions.hint", { path: dir.path })}
+          label={actionsHint(dir.path)}
           align="end"
           trigger={trigger}
         />
@@ -354,7 +355,7 @@ function RemoteNoteRow({
           className="row-more"
           aria-haspopup="menu"
           aria-expanded={menu}
-          aria-label={t("tree.actions.hint", { path: note.path })}
+          aria-label={actionsHint(note.path)}
           onClick={(e) => {
             e.stopPropagation();
             setMenu((m) => !m);
@@ -366,7 +367,7 @@ function RemoteNoteRow({
           rows={rows}
           open={menu}
           onClose={() => setMenu(false)}
-          label={t("tree.actions.hint", { path: note.path })}
+          label={actionsHint(note.path)}
           align="end"
           trigger={trigger}
         />

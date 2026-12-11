@@ -115,8 +115,10 @@ saved to and read back from the iOS keychain.
   needs the desktop `notes-sync-client`, sat on the welcome screen. **Fixed in
   `1.14.11`:** on iOS the dialogs say to tap the ⋮ beside a folder, and the
   update line and the received-workspace button are not drawn; seen in the
-  Simulator on 11/12 in English and Portuguese. Still the desktop's: the ⋮
-  button's accessible name says "right-click", which VoiceOver would read.
+  Simulator on 11/12 in English and Portuguese. Since `1.14.12` the ⋮
+  button's accessible name, which VoiceOver reads, says to tap too, in the
+  local and the server's tree; read from the page in the Simulator on 11/12 in
+  both languages. Hearing it from VoiceOver is a device row.
 
 **Not built, and left out of this work:** "Open Folder" is the sandbox, not a
 folder the user picks; the security-scoped-bookmark adapter is unbuilt.
