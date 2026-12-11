@@ -245,6 +245,33 @@ pub struct WorkspaceEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(skip)]
     pub sandbox: Option<String>,
+    /// The platform's grant to reach this folder again, for a folder outside
+    /// the application that the user picked (an iOS security-scoped bookmark),
+    /// hex-encoded. The grant names the folder when its path no longer does:
+    /// reopening asks the platform first ([`crate::BookmarkResolution`]). Kept
+    /// here, in the application's own data, never in the folder or in `.notes/`
+    /// (ADR-001, ADR-004, ADR-115). `None` for a folder opened by its path, and
+    /// for one inside the sandbox, which `sandbox` finds instead.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(skip)]
+    pub bookmark: Option<String>,
+}
+
+/// A platform grant as it is kept in the index: lowercase hex, two characters
+/// per byte. A grant is opaque bytes, and JSON has no other way to hold them.
+pub(crate) fn encode_grant(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The bytes of a grant kept by [`encode_grant`]; `None` for anything else.
+pub(crate) fn decode_grant(hex: &str) -> Option<Vec<u8>> {
+    if !hex.len().is_multiple_of(2) {
+        return None;
+    }
+    (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok())
+        .collect()
 }
 
 impl Schemad for WorkspacesIndex {
@@ -290,6 +317,7 @@ impl WorkspacesIndex {
                 display_name: display_name.to_string(),
                 last_opened: now,
                 sandbox,
+                bookmark: None,
             }),
         }
         self.last_workspace = Some(id);

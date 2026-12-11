@@ -88,6 +88,33 @@ pub struct WorkspaceInfo {
     /// (`IdentityLost`) had nowhere to go in the old pair.
     pub read_only: Option<WorkspaceReadOnly>,
     pub restored: bool,
+    /// Where this folder was before, when the platform's grant found it
+    /// somewhere else: renamed or moved since it was last open. The workspace
+    /// is the same one, with its note identities, drafts and session; this is
+    /// so the user is told where it went rather than finding out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub moved_from: Option<String>,
+}
+
+/// What the platform answered for a grant kept in the index
+/// ([`WorkspaceEntry::bookmark`]).
+///
+/// The core decides what happens to the remembered workspace; the shell only
+/// asks the platform. That keeps the rules here, where `cargo test` reaches
+/// them without a device (ADR-003, ADR-115).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BookmarkResolution {
+    /// The grant still names a folder, and access to it has been resumed.
+    /// `renewed` carries a fresh grant when the platform said the kept one is
+    /// stale; the core stores it in place of the old.
+    Resolved {
+        root: PathBuf,
+        renewed: Option<Vec<u8>>,
+    },
+    /// The grant names nothing the application may open any more: the folder
+    /// was deleted, its provider is gone, or the grant itself was refused.
+    Unresolvable,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -351,21 +378,147 @@ impl WorkspaceService {
     /// notes are not where they were" are the two answers a user most needs told
     /// apart.
     pub fn restore_last_workspace(&mut self) -> Result<Option<WorkspaceInfo>> {
+        // Where no platform keeps grants nothing can be asked about one, and a
+        // kept grant answers as one that no longer resolves. Only an index
+        // written on iOS holds any.
+        self.restore_last_workspace_with(&mut |_| BookmarkResolution::Unresolvable)
+    }
+
+    /// [`Self::restore_last_workspace`], asking `resolve` about the grant the
+    /// index keeps for the workspace, if it keeps one ([`Self::reopen_workspace`]).
+    pub fn restore_last_workspace_with(
+        &mut self,
+        resolve: &mut dyn FnMut(&[u8]) -> BookmarkResolution,
+    ) -> Result<Option<WorkspaceInfo>> {
         let index = self.index()?;
         let Some(id) = index.last_workspace else {
             return Ok(None);
         };
-        let Some(entry) = index.workspaces.iter().find(|w| w.id == id) else {
+        if !index.workspaces.iter().any(|w| w.id == id) {
             return Ok(None);
+        }
+        self.reopen(id, true, resolve).map(Some)
+    }
+
+    /// Adopt a folder the platform handed over through its picker, and keep
+    /// the grant that came with it ([`WorkspaceEntry::bookmark`]), so the folder
+    /// can be reached again when its path no longer reaches it.
+    ///
+    /// A folder inside the application's sandbox keeps no grant: its place
+    /// there finds it again, also after the container moves (1.14.9).
+    pub fn open_granted_workspace(
+        &mut self,
+        root: &Path,
+        bookmark: &[u8],
+    ) -> Result<WorkspaceInfo> {
+        let mut enrollment = lock::acquire(&self.data_dir.join("workspaces.lock"))?;
+        enrollment.with(|| {
+            let info = self.adopt_locked(root, false)?;
+            let mut index = self.index()?;
+            if let Some(entry) = index.workspaces.iter_mut().find(|w| w.id == info.id) {
+                entry.bookmark = entry
+                    .sandbox
+                    .is_none()
+                    .then(|| registry::encode_grant(bookmark));
+                state::store(&paths::workspaces_index(&self.data_dir), &index)?;
+            }
+            Ok(info)
+        })?
+    }
+
+    /// Re-open a remembered workspace by its id.
+    ///
+    /// Where the index keeps a grant for it, the platform is asked first, and
+    /// its answer decides:
+    ///
+    /// - the grant names the folder where it was: the folder opens, and a
+    ///   renewed grant, if the platform gave one, replaces the stale one;
+    /// - the grant names it somewhere else (renamed or moved): the entry
+    ///   follows it before the folder is adopted, so it opens as the **same**
+    ///   workspace, with its note identities, drafts and session, and
+    ///   [`WorkspaceInfo::moved_from`] says where it was;
+    /// - the grant names nothing: [`CoreError::Unavailable`], and the entry is
+    ///   **kept**, grant included. The user chooses the folder again; nothing is
+    ///   forgotten because a provider was offline for a moment.
+    pub fn reopen_workspace(
+        &mut self,
+        id: WorkspaceId,
+        resolve: &mut dyn FnMut(&[u8]) -> BookmarkResolution,
+    ) -> Result<WorkspaceInfo> {
+        self.reopen(id, false, resolve)
+    }
+
+    fn reopen(
+        &mut self,
+        id: WorkspaceId,
+        restored: bool,
+        resolve: &mut dyn FnMut(&[u8]) -> BookmarkResolution,
+    ) -> Result<WorkspaceInfo> {
+        let mut enrollment = lock::acquire(&self.data_dir.join("workspaces.lock"))?;
+        enrollment.with(|| self.reopen_locked(id, restored, resolve))?
+    }
+
+    fn reopen_locked(
+        &mut self,
+        id: WorkspaceId,
+        restored: bool,
+        resolve: &mut dyn FnMut(&[u8]) -> BookmarkResolution,
+    ) -> Result<WorkspaceInfo> {
+        let mut index = self.index()?;
+        let Some(pos) = index.workspaces.iter().position(|w| w.id == id) else {
+            return Err(CoreError::NotFound {
+                path: id.to_string(),
+            });
         };
-        let root = PathBuf::from(&entry.root);
+        let was = index.workspaces[pos].root.clone();
+        let mut moved_from = None;
+        if let Some(kept) = index.workspaces[pos].bookmark.clone() {
+            let answer = registry::decode_grant(&kept)
+                .map(|bytes| resolve(&bytes))
+                .unwrap_or(BookmarkResolution::Unresolvable);
+            let BookmarkResolution::Resolved { root, renewed } = answer else {
+                return Err(CoreError::Unavailable {
+                    root: was,
+                    reason: UnavailableReason::PermissionRevoked,
+                });
+            };
+            let mut changed = false;
+            if let Some(bytes) = renewed {
+                index.workspaces[pos].bookmark = Some(registry::encode_grant(&bytes));
+                changed = true;
+            }
+            if let Ok(found) = std::fs::canonicalize(&root) {
+                let found = found.display().to_string();
+                // When another entry is already at the new place, the user has
+                // chosen the folder again there, and that entry is the one the
+                // adoption below finds. Two entries naming one root would make
+                // `by_root` pick between them by list order.
+                if found != was && index.by_root(&found).is_none() {
+                    // The entry is the folder, so it takes the folder's new
+                    // name too: the welcome list would otherwise show the name
+                    // it had before the rename.
+                    if let Some(name) = Path::new(&found).file_name() {
+                        index.workspaces[pos].display_name = name.to_string_lossy().into_owned();
+                    }
+                    index.workspaces[pos].root = found;
+                    moved_from = Some(was.clone());
+                    changed = true;
+                }
+            }
+            if changed {
+                state::store(&paths::workspaces_index(&self.data_dir), &index)?;
+            }
+        }
+        let root = PathBuf::from(&index.workspaces[pos].root);
         if !root.is_dir() {
             return Err(CoreError::Unavailable {
-                root: entry.root.clone(),
+                root: index.workspaces[pos].root.clone(),
                 reason: UnavailableReason::RootMissing,
             });
         }
-        self.adopt(&root, true).map(Some)
+        let mut info = self.adopt_locked(&root, restored)?;
+        info.moved_from = moved_from;
+        Ok(info)
     }
 
     /// Rebind enrollment paths in an offline restored copy. This changes only
@@ -419,6 +572,11 @@ impl WorkspaceService {
     pub fn recent_workspaces(&self) -> Result<Vec<WorkspaceEntry>> {
         let mut v = self.index()?.workspaces;
         v.sort_by(|a, b| b.last_opened.cmp(&a.last_opened));
+        // A kept grant stays in the core. The page opens a remembered folder
+        // by its id ([`Self::reopen_workspace`]) and has no use for the bytes.
+        for entry in &mut v {
+            entry.bookmark = None;
+        }
         Ok(v)
     }
 
@@ -555,6 +713,7 @@ impl WorkspaceService {
             case_insensitive,
             read_only: why_read_only,
             restored,
+            moved_from: None,
         })
     }
 

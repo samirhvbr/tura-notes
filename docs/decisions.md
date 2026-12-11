@@ -3935,3 +3935,67 @@ test failing.
 **Alternative if you disagree.** Option (b) as well: one line at the top of each
 `main`, which gives the updater the post-quantum group too. It composes with (a),
 so it can be added later without undoing anything here.
+
+## ADR-115 — An iOS folder is granted by the system picker; the core keeps the bookmark and decides what it means
+
+**Status:** `ACCEPTED` · 11/12/2026 · implemented in 1.14.13. Builds the slice
+ADR-040 left for later ("external folders require security-scoped bookmarks on
+iOS"); reverses nothing. Departs from one line of `SCOPE.md` §14, which named
+a Swift plugin for "Open Folder", for the reason below.
+
+**Context.** Until 1.14.12 a workspace on iOS could only be a folder inside the
+application's own sandbox: the dialog plugin answers a directory pick on mobile
+with `FolderPickerNotImplemented`. iOS hands an application a folder outside the
+sandbox only through `UIDocumentPickerViewController`, as a security-scoped URL
+whose access lasts while the process holds it. After a restart the path alone
+opens nothing. What reaches the folder again is a bookmark: bytes the system
+resolves back into the folder, also after a rename or a move, and which it may
+declare stale and want made again.
+
+**Decision.**
+
+- **The grant is kept in the workspace index** (`workspaces.json`, field
+  `bookmark` of the entry, hex), in the application's own data. Never in the
+  folder and never in `.notes/`, so nothing is written into the user's notes and
+  a note opened and not edited stays byte-identical (ADR-001, ADR-004). The page
+  never receives it: `recent_workspaces` strips it, and a remembered folder is
+  reopened by id.
+- **The core decides; the shell asks the platform.** `notes-core` takes the
+  platform's answer as a `BookmarkResolution` and applies three rules:
+  a renewed grant replaces a stale one; a grant that names the folder somewhere
+  else moves the entry there *before* the folder is adopted, so it opens as the
+  same workspace (identities, drafts, session), the entry takes the folder's
+  new name, and `WorkspaceInfo::moved_from` says where it was; a grant that names nothing returns
+  `Unavailable { PermissionRevoked }` and **keeps the entry**, grant included,
+  and the user is asked to choose the folder again. Those rules are tested in
+  `crates/notes-core/tests/granted_folder.rs`, and each fails when its rule is
+  reverted.
+- **The shell does the platform's part in Rust, with `objc2`**
+  (`apps/notes-app/src-tauri/src/ios_folder.rs`): the picker, the bookmark,
+  `startAccessingSecurityScopedResource` and its balance. The access of the open
+  workspace is held until it closes or another opens; a failed open lets go of
+  the access it started.
+- **Picking and opening are two commands** (`workspace_pick_folder`, then
+  `workspace_open_picked`), so the workspace menu leaves the current workspace
+  only after a folder was picked, through the same `DirtyBuffers` guard as every
+  switch, and a cancel changes nothing.
+- Choosing a folder again at the place its entry names keeps the same
+  workspace and replaces the grant (the entry is found by its root, as on the
+  desktop).
+- "Create Workspace" still makes the folder in the application's own sandbox. A
+  folder picked inside the sandbox keeps no grant: its place there finds it
+  (1.14.9).
+
+**Why Rust and not a Swift plugin.** The CI's iOS job type-checks the shell with
+`cargo check` on every full plan. Swift or Objective-C under `gen/apple` would be
+compiled only by a local `xcodebuild`, so a mistake in the code that holds the
+user's folder would surface on the owner's phone first. The objc2 crates are the
+ones Tauri's iOS runtime already links; the lock gained no package.
+
+**What it does not do yet.** No `NSFileCoordinator`: the folder is served by
+`LocalFs` once access is held. That is right for "On My iPhone" and wrong for
+iCloud Drive, where a file can be a placeholder the system downloads on demand
+and another process may be writing; a picked iCloud folder may list files that
+cannot be read yet. Large folders, third-party providers and a real iCloud
+account were not tried. `docs/IOS-0.4.md` lists what remains and what only a
+device can show.

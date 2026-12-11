@@ -12,4 +12,11 @@ export type WorkspaceInfo = { id: WorkspaceId, root: string, display_name: strin
  * One field cannot disagree with itself, and a second reason
  * (`IdentityLost`) had nowhere to go in the old pair.
  */
-read_only: WorkspaceReadOnly | null, restored: boolean, };
+read_only: WorkspaceReadOnly | null, restored: boolean, 
+/**
+ * Where this folder was before, when the platform's grant found it
+ * somewhere else: renamed or moved since it was last open. The workspace
+ * is the same one, with its note identities, drafts and session; this is
+ * so the user is told where it went rather than finding out.
+ */
+moved_from?: string, };

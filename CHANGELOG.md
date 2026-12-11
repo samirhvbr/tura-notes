@@ -8,6 +8,38 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.13 - On iOS a picked folder is remembered by its grant, followed when it moves, and asked for again when it is lost
+
+Until `1.14.12` a workspace on iOS could only be a folder inside the app's own
+sandbox, because iOS hands an app another folder only through its picker, as a
+security-scoped URL whose path opens nothing after a restart. What reaches the
+folder again is a bookmark, bytes the system resolves back into the folder even
+after a rename or a move. This commit is the core's half (ADR-115): where the
+bookmark is kept, and what each answer of the platform means.
+
+The bookmark is a new field of the workspace entry in `workspaces.json`, hex,
+in the app's own data: never in the folder and never in `.notes/`, so nothing
+is written among the user's notes. `recent_workspaces` strips it, so the page
+never holds it. `open_granted_workspace` stores it when a picked folder opens
+(not for a folder inside the sandbox, which its place already finds), and
+`reopen_workspace(id, resolve)` opens a remembered entry through it, as does
+`restore_last_workspace_with` at start-up. The platform's answer arrives as a
+`BookmarkResolution`, and three rules apply: a renewed bookmark replaces a
+stale one; a bookmark that names the folder somewhere else moves the entry
+there before the folder is adopted, so it opens as the same workspace, with
+its note identities, drafts and session, takes the folder's new name, and
+`WorkspaceInfo::moved_from` says where it was; a bookmark that names nothing
+is `Unavailable`, and the entry is kept, bookmark included, for the user to
+choose the folder again.
+
+**Proof both ways.** `crates/notes-core/tests/granted_folder.rs` drives the
+rules with a fake platform. Each fails when its rule is reverted: without the
+move, the renamed folder opens as a new workspace; without the renewal, the
+stale bytes stay; without keeping the entry, the unreachable folder is
+forgotten; and without the rename of the entry (found in the Simulator, where
+the welcome list kept the old name), the assertion that the remembered name
+follows the folder fails.
+
 ## 1.14.12 - On iOS the ⋮ button's accessible name says to tap
 
 The ⋮ beside each row of the file tree, and of the server's tree, is named for
