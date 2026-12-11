@@ -21,9 +21,12 @@ keyring = "4"
 
 # iOS has one secure store, the "protected data" keychain, and the crate refuses
 # to compile there unless that feature is on (it is a compile_error!, not a
-# runtime failure).
+# runtime failure). `keyring`'s `v1` mode does not pick a store on iOS by
+# itself, so `keychain.rs` installs this one through `keyring-core`, the layer
+# `keyring` wraps.
 [target.'cfg(target_os = "ios")'.dependencies]
 apple-native-keyring-store = { version = "1", features = ["protected"] }
+keyring-core = "1"
 
 [dev-dependencies]
 # The test installs *ring* as the process default first, as the updater does.

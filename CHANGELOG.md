@@ -8,6 +8,26 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.8 - API keys and the site credential are kept in the iOS keychain
+
+Compiling for iOS was not enough for the keychain. `keyring`'s `v1` mode,
+the one this application uses, installs a store on macOS, Windows and Linux
+and deliberately none on iOS or Android, where `Entry::new` answers
+`NoDefaultStore`, which the application turns into "the assistant and the site
+sign-in are unavailable". On iOS `notes-ai` now sets the "protected data"
+store up once, through `keyring-core` (the layer `keyring` wraps, version 1,
+the one `keyring` 4 already uses, so `Cargo.lock` gains an edge and no
+package), and builds the same `keyring::Entry` the rest of the code uses.
+Every other platform goes through `keyring::Entry::new` and
+`Entry::store_status` as before. The two places that make an entry, the key
+store in `notes-ai` and `credentials.rs` in the shell, now share
+`notes_ai::new_entry`, and the availability check shares `store_status`.
+
+On 12/10, on the branch, an ad-hoc-signed Simulator build accepted a throwaway
+key and read it back as saved. That was not repeated today. Not observed at
+all: a build signed for a device, which the store's documentation says some of
+its features need.
+
 ## 1.14.8 - The top bar clears the status bar on a phone
 
 `index.html` asks for `viewport-fit=cover`, so on an iPhone the page starts
