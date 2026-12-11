@@ -8,6 +8,30 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.8 - The Tauri shell compiles for iOS
+
+First of seven commits that bring the branch `backup/ios-bringup` (`1.11.8`,
+12/10) to `master`, replayed on `1.14.7` one subject at a time. The branch's
+icon commit is not replayed: `master` has carried alpha-free iOS icons since
+`1.12.17`.
+
+`cargo check --target aarch64-apple-ios-sim -p notes-app` fails on `master` at
+`1.14.7`, measured today: `keyring` 4 pulls in `apple-native-keyring-store`,
+which stops the build with `compile_error!("The protected feature is required
+on iOS")`. `notes-ai` owns the keychain, so it now depends on that crate for
+`target_os = "ios"` with the feature on, and `Cargo.lock` gains that one edge.
+This only makes the code build: `keyring` still installs no store on iOS, so
+keys and the site credential are not usable yet (the keychain entry of this
+version). And `updater::misplaced`'s non-macOS twin was dead code on a phone,
+which `-D warnings` turns into a failure; it is now
+`cfg(all(desktop, not(target_os = "macos")))`.
+
+Nothing else needed a cfg, including what reached `master` after the branch
+was cut: the aws-lc-rs TLS of `1.14.0` builds for the Simulator, the deep-link
+plugin of `1.13.5` is a macOS-only dependency, and Tauri 2.13 compiles as it
+is. With the whole replay in, `cargo clippy --target aarch64-apple-ios-sim
+-p notes-ai -p notes-app -- -D warnings` is clean (38 s on this Mac, warm).
+
 ## 1.14.7 - The updater page and the queue index record the macOS feed at 1.14.6
 
 The macOS feed served `1.14.0` since 10/12, so an installed copy had none of

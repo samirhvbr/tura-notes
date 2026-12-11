@@ -19,6 +19,12 @@ rustls-platform-verifier = "0.7"
 # needed to build). ADR-100: a key is never written to a file.
 keyring = "4"
 
+# iOS has one secure store, the "protected data" keychain, and the crate refuses
+# to compile there unless that feature is on (it is a compile_error!, not a
+# runtime failure).
+[target.'cfg(target_os = "ios")'.dependencies]
+apple-native-keyring-store = { version = "1", features = ["protected"] }
+
 [dev-dependencies]
 # The test installs *ring* as the process default first, as the updater does.
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
