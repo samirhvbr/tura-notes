@@ -8,6 +8,17 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.11 - The roadmap and the queue index record what the Simulator led to
+
+The 0.4 paragraph of `docs/roadmap.md` and the 0.4 row of `.continue/README.md`
+now name the three things the iPhone Simulator showed on 11/12 and the version
+that fixed each: the workspace found again after the container moves
+(`1.14.9`), the keyboard zoom and sideways shift (`1.14.10`), and the desktop
+wording (`1.14.11`). What stays open is unchanged: the iOS folder picker, the
+physical device with distribution signing and TestFlight, and Android, which
+has not run because this Mac has no Android SDK. The queue index is restamped
+at `1.14.11`.
+
 ## 1.14.11 - On iOS the screens no longer use the desktop's wording
 
 In the iPhone Simulator on 11/12 three things on screen were the desktop's.

@@ -107,7 +107,10 @@ the mobile entry point (1.6.16) and the narrow-screen layout (1.6.14 and
 1.6.15), and CI compiles the core for the four Android ABIs and the iOS
 simulator, and since 1.14.8 the iOS shell. The Apple project is on `master`
 since 1.14.8 (from the branch `backup/ios-bringup`), and a debug build runs in
-the iOS Simulator; what it showed is in ACCEPTANCE-0.4.md. No external-folder
+the iOS Simulator; what it showed is in ACCEPTANCE-0.4.md. Three things it
+showed on 11/12 are fixed: a workspace is found again after the app's container
+moves (1.14.9), the keyboard no longer zooms or shifts the page (1.14.10), and
+the screens leave out desktop wording (1.14.11). No external-folder
 adapter exists, and nothing has been seen running on a device or from an
 installed build.
 See [ACCEPTANCE-0.4.md](ACCEPTANCE-0.4.md) for the remaining scope.
