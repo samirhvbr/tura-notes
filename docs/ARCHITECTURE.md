@@ -558,7 +558,11 @@ an IPC type.
 |---|---|---|
 | workspace | `workspace_open(root: String)` | `WorkspaceInfo { id, root, caps, case_insensitive, read_only }` |
 | | `workspace_create(parent: String, name: String)` | `WorkspaceInfo` |
-| | `sandbox_root()` | `Option<String>` — the app's `Documents` folder on iOS, where no folder chooser exists; `None` everywhere else (Android still needs its SAF adapter). The welcome screen creates and opens workspaces there until the bookmark adapter exists |
+| | `sandbox_root()` | `Option<String>` — the app's `Documents` folder on iOS, where "Create Workspace" makes its folders; `None` everywhere else (Android still needs its SAF adapter). Its answer also tells the page it runs on iOS |
+| | `workspace_pick_folder()` | `Option<String>` — iOS only: shows the system folder picker and keeps the picked folder's grant in the shell; `None` on cancel ([IOS-0.4.md](IOS-0.4.md), ADR-115) |
+| | `workspace_open_picked(root: String)` | `WorkspaceInfo` — iOS only: opens the folder just picked and stores its grant in the workspace index, never in the folder |
+| | `workspace_pick_discard()` | `()` — iOS only: forgets a picked folder that will not be opened, and its access |
+| | `workspace_reopen(id: String)` | `WorkspaceInfo` (with `moved_from` when the grant found the folder elsewhere) — opens a remembered workspace by id, through its grant where it has one; `Unavailable` keeps the entry |
 | | `workspace_recent()` | `Vec<RecentWorkspace>` |
 | | `workspace_close()` | `()` — refuses with `DirtyBuffers` while tabs are dirty |
 | | `workspace_reindex()` `[0.2]` | `()` |
@@ -962,7 +966,7 @@ limitations. Unknown filesystem → most conservative row.
 | exFAT / FAT (removable) | yes | no | yes | unreliable | no | mtime resolution 2 s → always hash when size is equal |
 | SMB / NFS mounts | rename ok, fsync unreliable | no | usually no → poll | unreliable | partial | report `atomic_replace: false` unless verified |
 | App sandbox (iOS/Android) `[0.4]` | yes | no | no → poll | ino (iOS) / none | n/a | default for "Create Workspace" on mobile |
-| iOS security-scoped bookmark `[0.4]` | via `NSFileCoordinator` | no | no → poll | no | no | writes coordinated; bookmark refreshed when stale |
+| iOS security-scoped bookmark `[0.4]` | via `NSFileCoordinator` | no | no → poll | no | no | writes coordinated; bookmark refreshed when stale. **As built in 1.14.13:** the picked folder is served by `LocalFs` while its access is held, without coordination, which is right for On My iPhone and not for iCloud Drive ([IOS-0.4.md](IOS-0.4.md)); a stale bookmark is renewed |
 | Android SAF tree `[0.4]` | **no** | no | no → poll | document id | no | no rename-over; `write_atomic` = write new + verify + delete old + rename; permission may vanish when the document is moved |
 
 Detection, **when it is built**: Linux `statfs().f_type`; macOS `pathconf` +

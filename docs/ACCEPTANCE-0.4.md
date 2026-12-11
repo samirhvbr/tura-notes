@@ -46,7 +46,10 @@ The following implementation and owner checks remain pending:
   authorization — the Android half now has a written contract in
   [MOBILE-0.4.md](MOBILE-0.4.md) (`PROPOSED`), including the one thing that
   does not map: SAF has no atomic rename, so `write_atomic` cannot promise on
-  a tree what it promises on a filesystem.
+  a tree what it promises on a filesystem. The iOS half is built since
+  `1.14.13` and was run in the Simulator, not on a device: its contract is
+  [IOS-0.4.md](IOS-0.4.md) (`PROPOSED` until a device runs it), and what the
+  Simulator showed is in the iOS section below.
 - Revocation, moved documents, provider offline and reauthorization handling.
 - Budgeted polling for providers without watch support.
 - Real virtual-keyboard input: accents, dead keys, IME, selection, paste and undo.
@@ -120,8 +123,32 @@ saved to and read back from the iOS keychain.
   local and the server's tree; read from the page in the Simulator on 11/12 in
   both languages. Hearing it from VoiceOver is a device row.
 
-**Not built, and left out of this work:** "Open Folder" is the sandbox, not a
-folder the user picks; the security-scoped-bookmark adapter is unbuilt.
+**The folder picker, `1.14.13`.** "Open Folder" shows the system picker, and a
+folder picked outside the sandbox is remembered by a security-scoped bookmark
+kept in the application's workspace index, never in the folder
+([IOS-0.4.md](IOS-0.4.md), ADR-115). In an iPhone 18 Pro Simulator on 11/12,
+with a folder `Notas` in On My iPhone: the picker opened and the folder opened;
+nothing was written into it, and its note kept its SHA-256 until it was edited;
+an edit was saved into the folder; a force-quit brought the workspace and the
+tab back; after the folder was renamed (in Files, and once on disk with the
+application closed) each start opened the same workspace, said in Portuguese
+where it had been and where it was, and showed the new name; with the folder
+removed, the start said it was not reachable, kept the entry, and choosing the
+folder again with Open Folder opened the same workspace; closing it returned to
+the welcome screen, and the list opened it again through the grant. The walk
+also showed the banner and the welcome screen drawn in the phone's language
+before the settings chose Portuguese, and the banner printing absolute paths;
+both were fixed in `1.14.13`.
+
+**Observations for the owner's walk, not rows and not ticked:** only an iPhone
+shows a grant the system revokes, a provider offline at start-up, a folder with
+thousands of notes, the application killed in the background while it holds a
+folder's access, and VoiceOver reading the picker, the banner and the welcome
+message. An **iCloud Drive** folder was not tried (the Simulator had no
+account): without `NSFileCoordinator` its placeholders may be listed and not
+readable, and whether the first usable version accepts such folders is a
+question on the board. Choosing a moved folder again after its grant named
+nothing makes a new workspace.
 
 **A store build (`--export-method app-store-connect`) still needs, in order:**
 
@@ -137,7 +164,9 @@ folder the user picks; the security-scoped-bookmark adapter is unbuilt.
    archive: they were read on 12/10 at `1.11.8`, and aws-lc-rs has entered
    since (`1.14.0`).
 5. A run on a physical iPhone, and TestFlight; and a decision on guideline 4.2
-   (minimum functionality) for an app whose only workspace is its own sandbox.
+   (minimum functionality). Until `1.14.13` the only workspace was the app's
+   own sandbox; it now opens folders the user picks, and the decision is still
+   the owner's.
 
 The owner explicitly requested proceeding to milestone 0.5 after merging this
 foundation. That scheduling choice does not check off these mobile criteria.

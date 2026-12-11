@@ -8,6 +8,29 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.13 - The iOS folder contract, the 0.4 acceptance notes, the roadmap and the queue index record the picker
+
+`docs/IOS-0.4.md` is new: what the user does, what is remembered and where,
+the three reopening rules, how long access is held, the four commands, the
+walk in the Simulator, and what remains. Its status is `PROPOSED`, by the rule
+`MOBILE-0.4.md` sets for a mobile adapter: `ACTIVE` once a device has run it,
+and none has.
+
+The walk, in an iPhone 18 Pro Simulator on 11/12 with a folder in On My
+iPhone: the picker opened and the folder opened, with nothing written into it
+and its note's SHA-256 unchanged until edited; an edit was saved into it; a
+force-quit brought the workspace and its tab back; two renames (in Files, and
+on disk with the app closed) each opened the same workspace, said where it had
+been and where it was, and showed the new name; with the folder removed the
+start said it was unreachable and kept the entry, and choosing it again
+reopened the same workspace; closing it returned to the welcome screen, and the
+list opened it again. `ACCEPTANCE-0.4.md` records that as observations, with
+the device-only ones and iCloud Drive listed for the owner's walk; no line is
+ticked. `ARCHITECTURE.md` lists the new commands and says the picked folder is
+served without file coordination for now. The roadmap's 0.4 section and the
+queue index's 0.4 row say what exists; the queue keeps iCloud coordination,
+Android SAF and the device walk.
+
 ## 1.14.13 - The first screen follows the language chosen in Settings
 
 `t()` reads the locale from a module variable, which the settings store sets

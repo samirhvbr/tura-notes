@@ -82,6 +82,7 @@ and the fleet adopted it the same day.
 
 - [Mobile acceptance](ACCEPTANCE-0.4.md): merged compilation foundation and remaining usable-mobile scope.
 - [The Android folder adapter](MOBILE-0.4.md) `PROPOSED`: the contract the SAF adapter is measured against — including the one thing that does not map, since SAF has no atomic rename. Nothing in it is built.
+- [The iOS folder: picker, grant and reopening](IOS-0.4.md) `PROPOSED`: how a folder picked in the system picker is remembered by a security-scoped bookmark, followed when it moves and asked for again when it is lost. Built in 1.14.13 and run in the Simulator; `ACTIVE` once a device has run it.
 
 ## Self-hosted server
 

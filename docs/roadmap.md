@@ -110,9 +110,13 @@ since 1.14.8 (from the branch `backup/ios-bringup`), and a debug build runs in
 the iOS Simulator; what it showed is in ACCEPTANCE-0.4.md. Three things it
 showed on 11/12 are fixed: a workspace is found again after the app's container
 moves (1.14.9), the keyboard no longer zooms or shifts the page (1.14.10), and
-the screens leave out desktop wording (1.14.11). No external-folder
-adapter exists, and nothing has been seen running on a device or from an
-installed build.
+the screens leave out desktop wording (1.14.11). Since 1.14.13 "Open Folder"
+on iOS is the system folder picker: a picked folder is remembered by a
+security-scoped bookmark in the application's own data, followed when it is
+renamed or moved, and asked for again when it can no longer be reached
+([IOS-0.4.md](IOS-0.4.md), ADR-115); run in the Simulator, with iCloud Drive
+coordination still to build. Android's SAF adapter does not exist, and nothing
+has been seen running on a device or from an installed build.
 See [ACCEPTANCE-0.4.md](ACCEPTANCE-0.4.md) for the remaining scope.
 
 iOS and Android, against the same core.
