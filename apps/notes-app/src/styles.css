@@ -1179,7 +1179,7 @@ code { font-family: var(--font-mono); }
    and zero everywhere else. Without it the topmost bar sits under the status
    bar, and on the welcome screen its only button sits under the clock. The
    drawer pads itself (it is fixed and outside this flow); nothing else did. */
-.sync-shell { height: 100vh; box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); display: flex; flex-direction: column; }
+.sync-shell { height: var(--viewport-height, 100vh); box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); display: flex; flex-direction: column; }
 .sync-content { flex: 1; min-height: 0; }
 .sync-tools { display: flex; flex-wrap: wrap; align-items: baseline; flex-shrink: 0; max-height: 65%; overflow: auto; background: var(--bg-raised); border-top: 1px solid var(--line); }
 .sync-tools > .device-sync { flex: 1 1 auto; min-width: 0; }

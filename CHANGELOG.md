@@ -8,6 +8,38 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.10 - On a phone the keyboard no longer zooms or shifts the page, and the Markdown row stays above it
+
+In the iPhone Simulator on 11/12, focusing the editor zoomed the page and
+shifted it sideways; it stayed shifted after the keyboard closed, with the rail
+and the status bar off screen, and the Markdown row (`.mdbar`) sat under the
+keyboard. Two causes, two changes, and no new test: it is layout, checked on
+the screen.
+
+**The zoom.** iOS zooms the page into a focused text field whose text is under
+16px, and the editor's default is 14px. The viewport tag now says
+`maximum-scale=1.0`, so focusing the editor leaves the scale alone. That also
+means the page is not meant to be pinch-zoomed; the editor's font size in
+Settings is the way to bigger text. A desktop ignores the tag.
+
+**The keyboard.** iOS does not shrink the layout for the on-screen keyboard: it
+covers the bottom of the page, and the web view scrolls the document to show
+the caret. `app/viewport.ts` now sizes the app to the visible part of the
+window while something covers it (`--viewport-height`, from
+`visualViewport`, read by `.sync-shell`) and puts back any scroll of the
+document. With the keyboard closed, or on a desktop, the variable is unset and
+the app is the window's height, as before.
+
+**Seen in the Simulator** (iPhone 17, iOS 27.2, the `1.14.9` build plus this
+change): with the keyboard open, the page keeps its scale and position, and the
+rail, the tabs, the editor with the caret's line, the Markdown row, the status
+bar and Device sync all sit above the keyboard; with it closed, the page comes
+back in place. A two-finger spread in the Simulator did not zoom the page; it
+was taken as a tap, so it says nothing about pinch-to-zoom on a device. The
+first captures after a rebuild were blank, which was the debug build still
+starting (about half a minute), not this change: with the change taken out the
+screen was blank for the same time. No acceptance line is ticked.
+
 ## 1.14.9 - On iOS a workspace in the app's own folder is found again after the container moves
 
 iOS gives an installation a container under a random name and does not keep

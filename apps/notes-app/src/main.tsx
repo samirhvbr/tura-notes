@@ -3,7 +3,10 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { UpdaterShell } from "./app/Updater";
 import { ReceivedSyncShell } from "./app/ReceivedSync";
+import { trackVisualViewport } from "./app/viewport";
 import "./styles.css";
+
+trackVisualViewport();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

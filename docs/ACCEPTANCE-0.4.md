@@ -91,12 +91,17 @@ saved to and read back from the iOS keychain.
   `1.14.8` moved the container (`5FECE98A…` to `76E03682…`); the workspace came
   back with its note and its open tab, and the entry `1.14.8` had written was
   rewritten with its place.
-- **Not fixed at `1.14.8`: focusing the editor zooms the page and shifts it
-  sideways**, and it stays shifted after the keyboard closes, with the rail and
-  the status bar off screen. iOS does not shrink the layout viewport for the keyboard, so the
-  Markdown row (`.mdbar`) sits under it. The branch recorded the same on 12/10
+- **Focusing the editor zoomed the page and shifted it sideways**, and it
+  stayed shifted after the keyboard closed, with the rail and the status bar
+  off screen. iOS does not shrink the layout viewport for the keyboard, so the
+  Markdown row (`.mdbar`) sat under it. The branch recorded the same on 12/10
   as "the page scrolls sideways when the keyboard opens" and "inputs below 16px
-  make iOS zoom the page".
+  make iOS zoom the page". **Fixed in `1.14.10`:** the viewport tag says
+  `maximum-scale=1.0`, and the app is sized to the visible part of the window
+  while the keyboard covers it. In the Simulator on 11/12, with the keyboard
+  open, the page kept its scale and position and everything down to the status
+  bar and Device sync sat above the keyboard; closed, the page came back in
+  place. Typing with accents, a dead key and an IME is still a device row.
 - **Not fixed at `1.14.8`: desktop wording on a phone.** The new-note dialog
   says to right-click a folder, the welcome screen and the settings offer "Check for updates" (an App
   Store app does not update itself), and "Open received workspace", which needs
