@@ -6,6 +6,8 @@ mod ai_chat;
 mod asset;
 mod commands;
 mod credentials;
+#[cfg(target_os = "ios")]
+mod ios_folder;
 pub mod linux;
 mod pairing;
 mod updater;
@@ -290,6 +292,10 @@ pub fn run() {
             commands::markdown_remote_images_set,
             commands::workspace_create,
             commands::workspace_restore_last,
+            commands::workspace_pick_folder,
+            commands::workspace_open_picked,
+            commands::workspace_pick_discard,
+            commands::workspace_reopen,
             commands::workspace_recent,
             commands::workspace_forget,
             commands::app_data_remove,

@@ -114,20 +114,20 @@ pub fn env_report(app: State<'_, App>, handle: tauri::AppHandle) -> R<EnvReport>
 
 // ---- workspace ---------------------------------------------------------
 
-/// The folder a workspace lives in on a platform that has no folder chooser.
+/// The application's own folder on iOS: the sandbox's `Documents`, which the
+/// Files app shows as Tura's folder (`UIFileSharingEnabled` in the generated
+/// Info.plist).
 ///
-/// iOS cannot hand the application a path to a folder the user picked: the dialog
-/// plugin refuses a directory pick on mobile outright
-/// (`FolderPickerNotImplemented`), and the adapter that would replace it, a
-/// security-scoped bookmark, is not built yet (`docs/SCOPE.md` §7.2 and §14,
-/// `docs/ACCEPTANCE-0.4.md`). Until it is, a workspace on iOS is a folder in the
-/// application's own sandbox: `Documents`, which the Files app shows
-/// (`UIFileSharingEnabled` in the generated Info.plist).
+/// "Create" makes a workspace inside it, as it did when it was the only place a
+/// workspace on iOS could be. A folder anywhere else comes from the system
+/// picker since 1.14.13 ([`workspace_pick_folder`], ADR-115); the dialog
+/// plugin's directory pick still refuses on mobile (`FolderPickerNotImplemented`).
 ///
-/// `None` everywhere else, so the picker is used. That includes Android, which has
-/// the same missing picker but not this answer: Tauri's `document_dir` there is the
-/// shared `Documents` of external storage, not the app's own, and an Android folder
-/// has to come from the SAF adapter (`docs/MOBILE-0.4.md`).
+/// `None` everywhere else, so the dialog's picker is used. That includes
+/// Android, which has the same missing picker but not this answer: Tauri's
+/// `document_dir` there is the shared `Documents` of external storage, not the
+/// app's own, and an Android folder has to come from the SAF adapter
+/// (`docs/MOBILE-0.4.md`).
 #[tauri::command]
 pub fn sandbox_root(handle: tauri::AppHandle) -> R<Option<String>> {
     #[cfg(target_os = "ios")]
@@ -148,19 +148,106 @@ pub fn sandbox_root(handle: tauri::AppHandle) -> R<Option<String>> {
     }
 }
 
+// The platform's half of a kept folder grant (ADR-115). On iOS a bookmark is
+// resolved and the folder's access started, held while its workspace is open
+// and let go when it closes or another opens. Elsewhere no grant is ever kept,
+// and these do nothing.
+#[cfg(target_os = "ios")]
+use crate::ios_folder::{
+    discard_picked, release as release_grant, resolve as resolve_grant, settle as settle_grant,
+    take_picked,
+};
+#[cfg(not(target_os = "ios"))]
+fn resolve_grant(_: &[u8]) -> notes_core::BookmarkResolution {
+    notes_core::BookmarkResolution::Unresolvable
+}
+#[cfg(not(target_os = "ios"))]
+fn settle_grant(_: bool) {}
+#[cfg(not(target_os = "ios"))]
+fn release_grant() {}
+#[cfg(not(target_os = "ios"))]
+fn take_picked(_: &Path) -> Option<Vec<u8>> {
+    None
+}
+#[cfg(not(target_os = "ios"))]
+fn discard_picked() {}
+
 #[tauri::command]
 pub fn workspace_open(app: State<'_, App>, root: String) -> R<WorkspaceInfo> {
-    svc(&app)?.open_workspace(&PathBuf::from(root))
+    let opened = svc(&app)?.open_workspace(&PathBuf::from(root));
+    settle_grant(opened.is_ok());
+    opened
 }
 
 #[tauri::command]
 pub fn workspace_create(app: State<'_, App>, parent: String, name: String) -> R<WorkspaceInfo> {
-    svc(&app)?.create_workspace(&PathBuf::from(parent), &name)
+    let opened = svc(&app)?.create_workspace(&PathBuf::from(parent), &name);
+    settle_grant(opened.is_ok());
+    opened
 }
 
 #[tauri::command]
 pub fn workspace_restore_last(app: State<'_, App>) -> R<Option<WorkspaceInfo>> {
-    svc(&app)?.restore_last_workspace()
+    let opened = svc(&app)?.restore_last_workspace_with(&mut resolve_grant);
+    settle_grant(matches!(opened, Ok(Some(_))));
+    opened
+}
+
+/// Open a remembered workspace by its id, through the grant the core keeps for
+/// it where it keeps one (`WorkspaceService::reopen_workspace`).
+#[tauri::command]
+pub fn workspace_reopen(app: State<'_, App>, id: WorkspaceId) -> R<WorkspaceInfo> {
+    let opened = svc(&app)?.reopen_workspace(id, &mut resolve_grant);
+    settle_grant(opened.is_ok());
+    opened
+}
+
+/// The system folder picker, on iOS (ADR-115): the folder's path, or `None`
+/// when the user cancels. Nothing opens here. The folder waits in the shell,
+/// with its access started and its bookmark made, for
+/// [`workspace_open_picked`], so the page can leave the current workspace in
+/// between, and a cancel leaves everything as it was.
+///
+/// Asynchronous because it waits on the user: Tauri runs a synchronous command
+/// on the main thread, which is the thread the picker needs.
+#[tauri::command]
+pub async fn workspace_pick_folder(window: tauri::WebviewWindow) -> R<Option<String>> {
+    #[cfg(target_os = "ios")]
+    {
+        let picked = crate::ios_folder::pick(window)
+            .await
+            .map_err(|message| CoreError::Internal { message })?;
+        Ok(picked.map(|root| root.display().to_string()))
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        let _ = window;
+        Err(CoreError::Unsupported {
+            cap: "the folder picker here is the dialog plugin's".into(),
+        })
+    }
+}
+
+/// Open the folder [`workspace_pick_folder`] returned, keeping its bookmark so
+/// it is reached again after a restart, a rename or a move.
+#[tauri::command]
+pub fn workspace_open_picked(app: State<'_, App>, root: String) -> R<WorkspaceInfo> {
+    let root = PathBuf::from(root);
+    let Some(grant) = take_picked(&root) else {
+        return Err(CoreError::Unsupported {
+            cap: "a folder opens here only as the system picker handed it over".into(),
+        });
+    };
+    let opened = svc(&app)?.open_granted_workspace(&root, &grant);
+    settle_grant(opened.is_ok());
+    opened
+}
+
+/// The folder picked will not be opened (the current workspace could not be
+/// left): let go of its access.
+#[tauri::command]
+pub fn workspace_pick_discard() {
+    discard_picked();
 }
 
 #[tauri::command]
@@ -187,7 +274,9 @@ pub fn app_data_remove(app: State<'_, App>, handle: tauri::AppHandle) -> R<()> {
 
 #[tauri::command]
 pub fn workspace_close(app: State<'_, App>, dirty: Vec<NoteId>) -> R<()> {
-    svc(&app)?.close_workspace(&dirty)
+    svc(&app)?.close_workspace(&dirty)?;
+    release_grant();
+    Ok(())
 }
 
 // ---- tree --------------------------------------------------------------

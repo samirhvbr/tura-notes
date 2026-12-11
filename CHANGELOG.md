@@ -8,6 +8,29 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.13 - On iOS Open Folder shows the system folder picker and holds the picked folder's access
+
+The shell's half of ADR-115, in `src-tauri/src/ios_folder.rs`, with `objc2`
+rather than a Swift plugin so that the CI's iOS job type-checks it on every
+full plan: `UIDocumentPickerViewController` for folders, the bookmark made
+from the picked URL and resolved at reopening (stale ones made again), and
+`startAccessingSecurityScopedResource` balanced by one stop. The open
+workspace's access is held until it closes or another opens; an open that
+fails lets go of what it started; a folder picked and not opened is discarded
+with its access.
+
+Four commands: `workspace_pick_folder` (async, because a synchronous command
+runs on the main thread the picker needs), `workspace_open_picked`,
+`workspace_pick_discard` and `workspace_reopen`. Picking and opening are
+separate so that the workspace menu leaves the open workspace only after a
+folder was picked, through the same unsaved-text guard as every switch. Off
+iOS the picker command answers unsupported and the rest behave as before.
+
+The objc2 crates are the ones Tauri's iOS runtime already links, with only the
+classes this uses: the lock gained five dependency lines and no package, and
+the third-party notices do not change. No test of its own: it talks to UIKit,
+and it was run in the Simulator (`docs/IOS-0.4.md`).
+
 ## 1.14.13 - On iOS a picked folder is remembered by its grant, followed when it moves, and asked for again when it is lost
 
 Until `1.14.12` a workspace on iOS could only be a folder inside the app's own

@@ -45,3 +45,13 @@ tauri-plugin-updater = "2.10.1"
 # plugin and a test in a real Linux session first (docs/PAIRING.md).
 [target.'cfg(target_os = "macos")'.dependencies]
 tauri-plugin-deep-link = "2"
+
+# The iOS folder picker and the bookmark that reaches a picked folder again
+# (ADR-115). The objc2 crates Tauri's iOS runtime already links, with only the
+# classes this uses, so nothing new enters the lock. Written in Rust rather than
+# as a Swift plugin so the CI's iOS `cargo check` type-checks it.
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSData", "NSError", "NSObject", "NSString", "NSURL"] }
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-uniform-type-identifiers", "UIDocumentPickerViewController", "UIResponder", "UIViewController"] }
+objc2-uniform-type-identifiers = { version = "0.3", default-features = false, features = ["std", "UTType", "UTCoreTypes"] }
