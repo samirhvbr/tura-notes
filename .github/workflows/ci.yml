@@ -515,13 +515,19 @@ jobs:
         with:
           targets: aarch64-apple-ios-sim
       - uses: Swatinem/rust-cache@v2
-      # The sync client since ADR-114, for AWS-LC's C build on iOS; `cargo
-      # check` compiles it and links nothing. `notes-ai` is not here: `keyring` 4
-      # refuses to build for iOS without its `protected` feature, which is the iOS
-      # application's keychain decision, not this job's. Its TLS is the same
-      # aws-lc-rs the sync client builds.
-      - name: check the shared core including SQLite, and the sync client, for iOS
-        run: cargo check --locked --target aarch64-apple-ios-sim -p notes-model -p notes-fs -p notes-markdown -p notes-index -p notes-core -p notes-sync-client
+      # The sync client since ADR-114, for AWS-LC's C build on iOS. `notes-ai`
+      # since 1.14.8, when it started naming the iOS keychain store itself:
+      # `keyring` 4 refuses to build for iOS without the `protected` feature of
+      # `apple-native-keyring-store`, and before that this job had to leave the
+      # crate out.
+      - name: check the shared core including SQLite, and the two network clients, for iOS
+        run: cargo check --locked --target aarch64-apple-ios-sim -p notes-model -p notes-fs -p notes-markdown -p notes-index -p notes-core -p notes-sync-client -p notes-ai
+      # The Tauri shell, as the Android job checks it on arm64. `cargo check`
+      # compiles every crate, C included, and links nothing: a symbol missing at
+      # link time, the Xcode project and the app's behavior are proved only by
+      # a real build (`tools/ios-simulator.sh`) and by running it, never here.
+      - name: check the Tauri shell for iOS
+        run: cargo check --locked --target aarch64-apple-ios-sim -p notes-app
 
   # A job that fails on purpose, so the red path of the nightly alert can be
   # exercised for real (`alert: drill` on a manual run of master, ADR-113).

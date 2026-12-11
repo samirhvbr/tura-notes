@@ -8,6 +8,22 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.8 - CI checks the assistant crate and the Tauri shell for the iOS Simulator
+
+The `iOS simulator core` job had to leave `notes-ai` out, because `keyring` 4
+did not build for iOS without the store this version names. It now checks
+`notes-ai` with the rest of the core, and in a step of its own the Tauri shell,
+`notes-app`, as the Android job already checks it on arm64. Both are
+`cargo check --locked --target aarch64-apple-ios-sim`.
+
+**What this proves, and what it does not.** `cargo check` compiles every
+crate, the C in SQLite and aws-lc included, and links nothing. A symbol missing
+at link time, the Xcode project, signing, and anything the app does when it
+runs are proved only by a real build and a run (`tools/ios-simulator.sh`),
+never by this job. The comment in `ci.yml` says so. And the job runs only on a
+full CI plan (an `X.Y.0`, the nightly, a dispatch, or a pull request labelled
+`full-ci`), so a `Z` push like this one does not run it on its own.
+
 ## 1.14.8 - API keys and the site credential are kept in the iOS keychain
 
 Compiling for iOS was not enough for the keychain. `keyring`'s `v1` mode,
