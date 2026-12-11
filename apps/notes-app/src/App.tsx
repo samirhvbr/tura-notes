@@ -79,6 +79,12 @@ export default function App() {
   useMarkdownGuideMenu(setGuideOpen);
   const applySettings = useSettings((s) => s.apply);
   const loadSettings = useSettings((s) => s.load);
+  // `t()` reads a module variable, so a screen drawn before the settings load
+  // keeps the system language until something redraws it. Subscribing to the
+  // chosen language redraws the app once it is known: without this, the
+  // welcome screen of a cold start stayed in the phone's language while the
+  // settings said Portuguese.
+  useSettings((s) => s.settings?.ui.locale);
   const aiOn = useAi((s) => s.overview?.enabled === true);
   // Whether the assistant is on decides if its icon and shortcut exist; Rust
   // answers, and the settings section keeps the answer fresh.

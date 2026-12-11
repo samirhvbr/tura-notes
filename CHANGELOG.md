@@ -8,6 +8,17 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.13 - The first screen follows the language chosen in Settings
+
+`t()` reads the locale from a module variable, which the settings store sets
+when the settings load. A screen drawn before that kept the system's language
+until something else redrew it. On a cold start with no workspace to restore,
+or with one that could not be reached, the welcome screen stayed in English on
+a phone set to English while Settings said Portuguese; seen in the Simulator
+during the folder-picker walk. `App` now subscribes to the chosen language, so
+the app is redrawn once it is known. Nothing changes where the system language
+and the setting agree. No test: it is a redraw, checked on screen.
+
 ## 1.14.13 - On iOS the welcome screen and the workspace menu open folders through the picker and say when a folder moved
 
 On iOS "Open Folder", on the welcome screen and in the workspace menu, now
