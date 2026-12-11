@@ -8,6 +8,38 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.8 - The Xcode project for iOS is generated and committed, with its privacy manifest
+
+`apps/notes-app/src-tauri/gen/apple` is committed for the reason ADR-042 gives
+for the Android project of `1.6.11`: it is source, not build output. No new
+ADR: that one already decides it. Its own `.gitignore` keeps `build/`,
+`Externals/` (the Rust static library) and `xcuserdata/` out.
+
+The branch's project came from Tauri 2.12.1. It was not copied: the project was
+generated again with Tauri 2.13's `tauri ios init`, and the branch's two
+deliberate files were carried onto it, `project.yml` (the Files-visible
+`Documents` folder, iPhone and iPad from one build, and
+`ITSAppUsesNonExemptEncryption` deliberately unset, each with its reason in the
+file) and `notes-app_iOS/PrivacyInfo.xcprivacy`; then `xcodegen` 2.49.0 wrote the
+Xcode project from them. Against the branch, the differences are what
+`xcodegen` 2.49 writes on its own (`LastUpgradeCheck` 1600, an explicit
+`buildArchitectures`, two empty placeholder groups gone) and the comment on
+export compliance, which now names aws-lc-rs, the TLS provider since
+`1.14.0`, instead of *ring*.
+The icons are `master`'s. `bundle.iOS` in `tauri.conf.json` names the team
+(`S65UBCTPN5`) and the floor (`minimumSystemVersion` 17.0, `docs/SCOPE.md`
+section 3); the identifier stays `br.com.samirhv.notes`.
+
+The privacy manifest's required-reason APIs (FileTimestamp and DiskSpace) were
+read on 12/10 from a release device archive of `1.11.8`. aws-lc-rs has entered
+since, and the scan was not repeated: it needs a release archive for the
+device, and `docs/ACCEPTANCE-0.4.md` lists it before any store upload.
+
+Built and run today: `tools/ios-simulator.sh` (the last commit of this version)
+compiled the shell, built this project with `xcodebuild` and launched it on an
+iPhone 17 Simulator, iOS 27.2, in 2 min 37 s, 1 min 40 s of it the Rust
+build.
+
 ## 1.14.8 - The Tauri shell compiles for iOS
 
 First of seven commits that bring the branch `backup/ios-bringup` (`1.11.8`,
