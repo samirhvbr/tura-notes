@@ -80,19 +80,25 @@ The top bar and the drawer start below the status bar.
 opened in CodeMirror, typed text reached the file, and the assistant's key was
 saved to and read back from the iOS keychain.
 
-**Seen on 11/12 and not fixed at `1.14.8`:**
+**Seen on 11/12, and what became of it:**
 
-- **A workspace is stored by absolute path, and the container moves.** iOS
+- **A workspace was stored by absolute path, and the container moves.** iOS
   gives an installation a new container path across reinstalls, updates and
   restores; on 12/10 the welcome screen then called the workspace unreachable.
-- **Focusing the editor zooms the page and shifts it sideways**, and it stays
-  shifted after the keyboard closes, with the rail and the status bar off
-  screen. iOS does not shrink the layout viewport for the keyboard, so the
+  **Fixed in `1.14.9`:** a workspace in the app's own `Documents` is also
+  remembered by its place there, and its root is recomputed from the current
+  container. In the Simulator on 11/12, installing the `1.14.9` build over
+  `1.14.8` moved the container (`5FECE98A…` to `76E03682…`); the workspace came
+  back with its note and its open tab, and the entry `1.14.8` had written was
+  rewritten with its place.
+- **Not fixed at `1.14.8`: focusing the editor zooms the page and shifts it
+  sideways**, and it stays shifted after the keyboard closes, with the rail and
+  the status bar off screen. iOS does not shrink the layout viewport for the keyboard, so the
   Markdown row (`.mdbar`) sits under it. The branch recorded the same on 12/10
   as "the page scrolls sideways when the keyboard opens" and "inputs below 16px
   make iOS zoom the page".
-- **Desktop wording on a phone:** the new-note dialog says to right-click a
-  folder, the welcome screen and the settings offer "Check for updates" (an App
+- **Not fixed at `1.14.8`: desktop wording on a phone.** The new-note dialog
+  says to right-click a folder, the welcome screen and the settings offer "Check for updates" (an App
   Store app does not update itself), and "Open received workspace", which needs
   the desktop `notes-sync-client`, sits on the welcome screen.
 

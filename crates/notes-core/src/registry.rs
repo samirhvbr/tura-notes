@@ -236,6 +236,15 @@ pub struct WorkspaceEntry {
     pub root: String,
     pub display_name: String,
     pub last_opened: String,
+    /// For a workspace inside the application's own sandbox (iOS), its root
+    /// relative to the sandbox's `Documents` folder: `/`-separated, and empty
+    /// for `Documents` itself. iOS moves the container across reinstalls,
+    /// updates and restores, so `root` is recomputed from this at every read of
+    /// the index and is only the last place the folder was seen. `None` for a
+    /// folder anywhere else, which is found by `root` as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(skip)]
+    pub sandbox: Option<String>,
 }
 
 impl Schemad for WorkspacesIndex {
@@ -261,20 +270,88 @@ impl WorkspacesIndex {
         self.workspaces.iter().find(|w| w.root == root)
     }
 
-    pub fn touch(&mut self, id: WorkspaceId, root: &str, display_name: &str) {
+    pub fn touch(
+        &mut self,
+        id: WorkspaceId,
+        root: &str,
+        display_name: &str,
+        sandbox: Option<String>,
+    ) {
         let now = crate::now();
         match self.workspaces.iter_mut().find(|w| w.id == id) {
             Some(w) => {
                 w.root = root.to_string();
                 w.last_opened = now;
+                w.sandbox = sandbox;
             }
             None => self.workspaces.push(WorkspaceEntry {
                 id,
                 root: root.to_string(),
                 display_name: display_name.to_string(),
                 last_opened: now,
+                sandbox,
             }),
         }
         self.last_workspace = Some(id);
     }
+
+    /// Re-anchor every sandbox workspace to the container this process runs in.
+    ///
+    /// An entry that already knows its place inside the sandbox gets its root
+    /// from it. An entry written before the sandbox was named (up to 1.14.8)
+    /// knows only an absolute root; when that root is the `Documents` of a
+    /// container next to this one, it is the same folder under another
+    /// container name, and it is adopted as such. Nothing is written here: the
+    /// next store of the index persists what this computed.
+    pub fn rebase_sandbox(&mut self, documents: &std::path::Path) {
+        for entry in &mut self.workspaces {
+            let place = entry
+                .sandbox
+                .clone()
+                .or_else(|| sandbox_place(std::path::Path::new(&entry.root), documents));
+            if let Some(place) = place {
+                let mut root = documents.to_path_buf();
+                if !place.is_empty() {
+                    root.push(&place);
+                }
+                entry.root = root.display().to_string();
+                entry.sandbox = Some(place);
+            }
+        }
+    }
+}
+
+/// Where `root` lies inside the sandbox whose `Documents` is `documents`, also
+/// when `root` was recorded under an earlier container of the same application.
+///
+/// iOS keeps an application's containers side by side, `…/Application/<name>/`,
+/// and only `<name>` changes. So a root counts as inside the sandbox when it is
+/// under `documents`, or under `Documents` of a sibling container; any other
+/// folder answers `None` and is left alone.
+pub fn sandbox_place(root: &std::path::Path, documents: &std::path::Path) -> Option<String> {
+    use std::path::Component;
+    let inside = match root.strip_prefix(documents) {
+        Ok(rest) => rest.to_path_buf(),
+        Err(_) => {
+            let containers = documents.parent()?.parent()?;
+            let mut rest = root.strip_prefix(containers).ok()?.components();
+            let (Some(Component::Normal(_)), Some(Component::Normal(folder))) =
+                (rest.next(), rest.next())
+            else {
+                return None;
+            };
+            if Some(folder) != documents.file_name() {
+                return None;
+            }
+            rest.as_path().to_path_buf()
+        }
+    };
+    let mut parts = Vec::new();
+    for part in inside.components() {
+        match part {
+            Component::Normal(name) => parts.push(name.to_str()?.to_string()),
+            _ => return None,
+        }
+    }
+    Some(parts.join("/"))
 }

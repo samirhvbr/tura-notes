@@ -8,6 +8,43 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.9 - On iOS a workspace in the app's own folder is found again after the container moves
+
+iOS gives an installation a container under a random name and does not keep
+it: a reinstall, an update or a restore from a backup puts the same `Documents`
+somewhere else. The registry stored the workspace by its absolute path, so
+after a move the welcome screen called the workspace unreachable, and opening
+the new path made a new workspace: the note identities, the session and the
+drafts kept under the old id were no longer reached, and nothing said so. It
+was seen in the Simulator on 12/10, after a reinstall.
+
+A workspace entry now also keeps its place relative to the sandbox's
+`Documents` (`sandbox`, empty for `Documents` itself; the generated TypeScript
+type leaves it out, as the page has no use for it). On iOS the app names its
+`Documents` before the page loads, and every read of the registry recomputes
+the root of such an entry from the current container. An entry written by 1.14.8 or earlier knows only the absolute path:
+when that path is the `Documents` of a container next to the current one
+(`…/Application/<other name>/Documents/…`), it is the same folder under
+another name, and it is adopted as such and written back with its place. A
+folder anywhere else is left alone, and on the desktop nothing changes. If the
+app cannot name its `Documents`, it keeps the absolute path, as before.
+
+**Proof both ways.** A new test moves a fake container twice (A to B with a
+registry as 1.14.8 writes it, then B to C with one this version writes) and
+checks the same workspace id, the same note identity and the same session tab
+after each move, and that no second entry appears; a second test checks that a
+workspace outside the sandbox keeps its root. With the recomputation switched
+off, and separately with only the sibling-container match removed, the first
+test fails at the first move with "the registry still names the old
+container".
+
+**Seen in the Simulator** (iPhone 17, iOS 27.2): installing this build over
+the `1.14.8` one moved the container from `5FECE98A…` to `76E03682…`. The app
+came back to the workspace with its note and its open tab, and the registry
+entry that `1.14.8` had written now names the new container and carries its
+place (`notes`). `docs/ACCEPTANCE-0.4.md` records it; no acceptance line is
+ticked.
+
 ## 1.14.8 - The iOS Simulator is run by a script, and the 0.4 pages say what it showed
 
 `tools/ios-simulator.sh` builds the frontend, the Rust static library for

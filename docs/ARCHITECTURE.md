@@ -284,10 +284,17 @@ workspace's activity lease. Only names this application writes are removed, sinc
 `NOTES_DATA_DIR` can point anywhere. Notes are never touched, and neither is a
 folder the user chose, such as a device-sync queue.
 
+On iOS an entry for a workspace inside the app's own `Documents` also carries
+`sandbox`, its place relative to that folder (`""` for `Documents` itself). iOS
+moves the container across reinstalls, updates and restores, so `root` of such
+an entry is recomputed from `sandbox` and the current container at every read;
+an entry without it whose root is the `Documents` of a sibling container is
+adopted the same way (1.14.9).
+
 ```
 <data_dir>/
 ├── settings.json                        global settings (§4.5)
-├── workspaces.json                      { schema, workspaces: [{ id, root, display_name, last_opened }] }
+├── workspaces.json                      { schema, last_workspace, workspaces: [{ id, root, display_name, last_opened, sandbox? }] }
 └── workspaces/<WorkspaceId>/
     ├── registry.db                      identity registry — OPERATIONAL (§4.1)
     ├── registry.json.bak-1              retained legacy migration backup

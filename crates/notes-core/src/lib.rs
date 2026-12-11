@@ -237,6 +237,9 @@ pub struct WorkspaceService {
     record_visits: bool,
     reference_plan: Option<references::Pending>,
     data_dir: PathBuf,
+    /// The application's own `Documents` folder where the platform keeps the
+    /// application in a moving container (iOS), canonical. `None` elsewhere.
+    sandbox: Option<PathBuf>,
     open: Option<Open>,
     settings: Settings,
     /// One search at a time. Starting another cancels the first, and dropping a
@@ -264,6 +267,7 @@ impl WorkspaceService {
             record_visits: true,
             reference_plan: None,
             data_dir,
+            sandbox: None,
             open: None,
             settings,
             search: None,
@@ -272,6 +276,17 @@ impl WorkspaceService {
 
     pub fn data_dir(&self) -> &Path {
         &self.data_dir
+    }
+
+    /// Name the application's own `Documents` folder, on a platform that moves
+    /// it (iOS). From then on a workspace inside it is remembered by its place
+    /// in the sandbox as well as by its absolute root, and one remembered under
+    /// an earlier container is found under this one ([`registry::sandbox_place`]).
+    pub fn set_sandbox(&mut self, documents: &Path) -> Result<()> {
+        let canonical = std::fs::canonicalize(documents)
+            .map_err(|e| CoreError::io("canonicalize_sandbox", documents.display(), &e))?;
+        self.sandbox = Some(canonical);
+        Ok(())
     }
 
     pub fn workspace_root(&self) -> Result<&Path> {
@@ -492,7 +507,11 @@ impl WorkspaceService {
         let read_only = why_read_only.is_some();
 
         let previous = index.last_workspace;
-        index.touch(id, &canonical, &display_name);
+        let sandbox = self
+            .sandbox
+            .as_deref()
+            .and_then(|documents| registry::sandbox_place(fs.root(), documents));
+        index.touch(id, &canonical, &display_name, sandbox);
         if !self.record_visits {
             index.last_workspace = previous;
         }
@@ -540,12 +559,15 @@ impl WorkspaceService {
     }
 
     fn index(&self) -> Result<WorkspacesIndex> {
-        Ok(
+        let mut index =
             match state::load::<WorkspacesIndex>(&paths::workspaces_index(&self.data_dir))? {
                 Loaded::Ok(i) => i,
                 Loaded::Fresh | Loaded::TooNew { .. } => WorkspacesIndex::default(),
-            },
-        )
+            };
+        if let Some(documents) = &self.sandbox {
+            index.rebase_sandbox(documents);
+        }
+        Ok(index)
     }
 
     fn open(&self) -> Result<&Open> {

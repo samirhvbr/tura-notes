@@ -83,6 +83,27 @@ pub fn run() {
             // build failure. Naming it `_app` would then read as "unused" on the
             // platform where it is used the most.
             let _ = &app;
+            // iOS moves the application's container across reinstalls, updates
+            // and restores, so a workspace in the app's own `Documents` is
+            // remembered by its place there, not only by its absolute path.
+            // Named before the page loads, so the first restore already finds
+            // it. A failure leaves the absolute path, the behavior up to 1.14.8.
+            #[cfg(target_os = "ios")]
+            {
+                use tauri::Manager;
+                let named = app
+                    .path()
+                    .document_dir()
+                    .map_err(|e| e.to_string())
+                    .and_then(|documents| {
+                        let state = app.state::<commands::App>();
+                        let mut svc = state.svc.lock().map_err(|e| e.to_string())?;
+                        svc.set_sandbox(&documents).map_err(|e| format!("{e:?}"))
+                    });
+                if let Err(e) = named {
+                    eprintln!("[notes] sandbox not named: {e}");
+                }
+            }
             #[cfg(desktop)]
             {
                 use tauri::Manager;
