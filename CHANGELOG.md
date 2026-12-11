@@ -8,6 +8,31 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.8 - On iOS a workspace is created in the app's own folder, as there is no folder chooser
+
+The dialog plugin answers a directory pick on mobile with
+`FolderPickerNotImplemented`. On the branch, which awaited it with no catch,
+both welcome buttons did nothing; on `master` the refusal is caught and shown
+as an error. Either way, neither button could open anything on a phone.
+`docs/SCOPE.md` section 14 already says what mobile does: "Create Workspace"
+is the app's sandbox, and "Open Folder" is a native bookmark adapter that does
+not exist yet. This is the sandbox half and nothing more.
+
+A command, `sandbox_root`, answers the application's `Documents` folder on iOS
+and `None` elsewhere. Android is left out on purpose: Tauri's `document_dir`
+there is the shared `Documents` of external storage, not the app's own folder,
+so Android waits for the SAF adapter. The welcome screen asks it first and
+falls back to the picker on `None` or on a failure of the command, so the
+picker is never withheld on desktop. The command is in the `ARCHITECTURE.md`
+command table. The two welcome tests mock the call as desktop; a third asserts
+that on mobile the workspace is created under the sandbox and the picker is
+never consulted.
+
+Seen today on the iPhone 17 Simulator, iOS 27.2: "Create Workspace" made
+`Documents/notes`; a Markdown file written into that folder from outside
+appeared in the tree and was indexed; and after the app was killed and
+started again, the workspace came back open.
+
 ## 1.14.8 - The Xcode project for iOS is generated and committed, with its privacy manifest
 
 `apps/notes-app/src-tauri/gen/apple` is committed for the reason ADR-042 gives

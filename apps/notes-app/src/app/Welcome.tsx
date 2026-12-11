@@ -59,7 +59,15 @@ function WelcomeContent() {
 
   const pick = async (create: boolean) => {
     try {
-      const picked = await openDialog({ directory: true, multiple: false });
+      // Where there is no folder chooser (iOS) the application's own sandbox is
+      // the folder: "Create" makes one inside it and "Open" opens it, which is the
+      // folder the Files app shows. The dialog plugin refuses a directory pick on
+      // mobile, and that refusal used to be caught here and shown as an error, so
+      // neither button could ever open anything.
+      // A sandbox that cannot be asked for is not a reason to withhold the
+      // picker where there is one.
+      const sandbox = await ipc.sandboxRoot().catch(() => null);
+      const picked = sandbox ?? (await openDialog({ directory: true, multiple: false }));
       if (typeof picked !== "string") return;
       if (create) {
         const name = await askText({
