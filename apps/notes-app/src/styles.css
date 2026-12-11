@@ -1106,6 +1106,20 @@ code { font-family: var(--font-mono); }
   .action-button { min-height: 44px; }
 }
 
+/* A finger instead of a mouse. iOS zooms the page into a focused text field
+ * whose text is under 16px, and the editor's default is 14px. The viewport tag
+ * used to forbid zoom for that (`maximum-scale=1.0`, 1.14.10), which also took
+ * pinch-to-zoom away from whoever needs the text larger; so on a touch screen
+ * the editor and every field typed into are at least 16px instead. `1em` is
+ * what the field would otherwise inherit, so the editor's font size from
+ * Settings still wins above 16px. A mouse keeps the sizes above. */
+@media (pointer: coarse) {
+  .cm-editor .cm-scroller { font-size: max(16px, 1em); }
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),
+  textarea,
+  select { font-size: max(16px, 1em) !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }

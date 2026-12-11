@@ -8,6 +8,30 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.12 - On a phone pinch-to-zoom works again, and focusing a field still does not zoom
+
+`1.14.10` stopped iOS from zooming the page into the editor by adding
+`maximum-scale=1.0` to the viewport tag. A WKWebView honours that limit
+(`ignoresViewportScaleLimits` is off by default), so it also took pinch-to-zoom
+away from whoever needs the text larger. The tag no longer limits the scale.
+
+What made iOS zoom is a focused field whose text is under 16px, and the
+editor's default is 14px. So on a touch screen (`pointer: coarse`) the editor
+and every text field are at least 16px: `max(16px, 1em)`, so that an editor
+size above 16px in Settings still wins. A mouse keeps the sizes it had, and the
+desktop layout does not move.
+
+In the iPhone 18 Pro Simulator on 11/12, read from the page through the
+Simulator's web inspector as well as seen on screen: the editor's text is 16px;
+focusing it, with the on-screen keyboard open, left the scale at 1 and the
+Markdown row above the keyboard; a slow two-finger spread over the text zoomed
+the page to 1.78, the zoomed view could be panned to either edge, and pinching
+back returned it to 1. The 1.14.11 build, before this change, ignored the same
+gesture. `trackVisualViewport` needed no change: while zoomed, `innerHeight`
+shrinks with the visual viewport (491 and 491), so it does not mistake a pinch
+for the keyboard, and its comment now says so. No test: this is CSS and a meta
+tag, checked on screen.
+
 ## 1.14.11 - The roadmap and the queue index record what the Simulator led to
 
 The 0.4 paragraph of `docs/roadmap.md` and the 0.4 row of `.continue/README.md`

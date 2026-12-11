@@ -2,9 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- maximum-scale: iOS zooms the page into any text field it focuses whose
-         text is under 16px, and the editor's default is 14px (1.14.10). -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+    <!-- No maximum-scale. iOS zooms the page into a focused text field whose
+         text is under 16px; 1.14.10 stopped that with maximum-scale=1.0, which a
+         WKWebView honours, and it also took pinch-to-zoom away. The fields a
+         finger types into are 16px on a touch screen instead (styles.css,
+         `pointer: coarse`). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Tura Notes</title>
     <link rel="icon" type="image/svg+xml" href="/tura-icon.svg" />
   </head>

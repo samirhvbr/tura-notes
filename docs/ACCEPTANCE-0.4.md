@@ -102,6 +102,13 @@ saved to and read back from the iOS keychain.
   open, the page kept its scale and position and everything down to the status
   bar and Device sync sat above the keyboard; closed, the page came back in
   place. Typing with accents, a dead key and an IME is still a device row.
+  **Changed in `1.14.12`:** that tag also took pinch-to-zoom away, since a
+  WKWebView honours it, so it is gone; on a touch screen the editor and every
+  field typed into are at least 16px instead, the size under which iOS zooms
+  into a focused field. In the Simulator on 11/12: focusing the editor left the
+  scale at 1 with the Markdown row above the keyboard, and a slow two-finger
+  spread zoomed the page to 1.78, which could be panned to either edge and
+  pinched back.
 - **Desktop wording on a phone.** The new-note dialog said to right-click a
   folder, the welcome screen and the settings offered "Check for updates" (an
   App Store app does not update itself), and "Open received workspace", which
