@@ -8,6 +8,53 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.7 - The updater page and the queue index record the macOS feed at 1.14.6
+
+The macOS feed served `1.14.0` since 10/12, so an installed copy had none of
+what `1.14.1` to `1.14.6` fixed: the proxy that intercepted the assistant's
+traffic to a provider on the same machine (`1.14.3`), device sync telling a
+sending device that more was waiting (`1.14.4`), a deleted note's draft
+recovery reporting a failure after it had saved the copy (`1.14.5`), and a
+sync pass that stopped after one page (`1.14.6`). `./build-local.sh --publish`
+ran again from a clean worktree, now at `115c09c`, the same way it did for
+`1.14.0` (`.loop/SCOPE.md`, the owner's authorisation of 17/09). This commit
+records what was read back; the publication itself changed no file in the
+repository.
+
+**Before building**, nothing was missing. `tools/updater-release.py preflight`
+signed a probe with the updater key; the keychain holds the `Developer ID
+Application` identity the build signs with and the notarisation credential
+(under `shvia-notarize`, the fallback name `build-local.sh` documents); and
+the publish helper on `webs` answered `sudo -n -l … tura-publish check` without
+a password.
+
+**One run, no retry.** It started at 17:30:06 UTC and ended at 17:33:45, rc 0:
+3 min 00 s of `tauri build` (compile, sign, notarise the app, staple), 29 s of
+verification, during which the DMG itself was notarised and stapled, and 5 s
+of upload and ingestion. Nothing asked for a password and no system window
+waited. The `hdiutil` "Resource busy" that stopped the first `1.14.0` run did
+not recur, with the one-minute load average between 9 and 54 (median 22, 15
+samples) from other work on the machine.
+
+**Read back from outside at 17:39 UTC.** `darwin-aarch64-app.json` announces
+`1.14.6`; its trusted comment is
+`timestamp:1797010420 file:TuraNotes.app.tar.gz version:1.14.6`, and
+`tools/updater-verify` accepts it against the key the application pins and
+refuses it when asked for `1.14.5`. The payload answers 200 with SHA-256
+`85745850…`, the hash of the archive the build wrote. `/p/tura-notes` lists
+`v1.14.6` as the latest release, with `TuraNotes_1.14.6_aarch64.dmg` and the
+DMG's SHA-256 (`f080df20…`). The Linux feeds did not move (`1.12.22` for deb
+and AppImage, `1.11.17` for rpm): they are published from the owner's Linux
+machine (R8-03 on the board).
+
+`docs/updater.md` carries the new table, with the 10/12 reading kept in one
+sentence (only its macOS row differed), and the queue's *Atualização desktop*
+row says the same. **The upload went to `b3sys@100.64.100.128`**, the default
+of `build-local.sh` and the host `docs/runbook.md` names since the sites moved
+there on 26/11 (`1.12.21`). `.loop/SCOPE.md` still names `100.64.100.125` as
+the confirmed host; it is the owner's boundary file, so it is left as it is and
+the question goes to the board.
+
 ## 1.14.6 - A device sync pass keeps reading pages while its request budget allows
 
 A receiver restricted to a subfolder read one page of the server's history per

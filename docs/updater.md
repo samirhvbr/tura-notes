@@ -1,6 +1,6 @@
 # Signed desktop updates
 
-> **Status:** ACTIVE · 1.14.1 · [ADR-074](decisions.md#adr-074--signed-desktop-updates-with-explicit-installation)
+> **Status:** ACTIVE · 1.14.7 · [ADR-074](decisions.md#adr-074--signed-desktop-updates-with-explicit-installation)
 
 ## Application behavior
 
@@ -332,25 +332,29 @@ previous version of this paragraph recorded, in good faith, as a path to
 confirm. 1.1.17 moved the default to `.125` and 1.1.14's preflight now passes
 against it.
 
-### What is published, measured from outside — 10/12/2026
+### What is published, measured from outside — 11/12/2026
 
-Read back over HTTPS from `https://samirhv.com.br` on 10/12/2026 at 18:58 UTC,
-right after `./build-local.sh --publish` published the macOS feed at `1.14.0`
-from a clean worktree at `c564349`.
+Read back over HTTPS from `https://samirhv.com.br` on 11/12/2026 at 17:39 UTC,
+six minutes after `./build-local.sh --publish` published the macOS feed at
+`1.14.6` from a clean worktree at `115c09c`.
 
 | Feed | Version | Signed, by its trusted comment |
 |---|---|---|
-| `darwin-aarch64-app.json` | **`1.14.0`** | 10/12/2026 18:58 UTC, 428-byte signature |
+| `darwin-aarch64-app.json` | **`1.14.6`** | 11/12/2026 17:33 UTC, 428-byte signature |
 | `linux-x86_64-deb.json` | `1.12.22` | 01/12/2026 11:43 UTC, 440 bytes |
 | `linux-x86_64-appimage.json` | `1.12.22` | 01/12/2026 11:43 UTC, 444 bytes |
 | `linux-x86_64-rpm.json` | **`1.11.17`** | 16/10/2026 19:48 UTC, 444 bytes |
 
-The macOS signature names `version:1.14.0` and verifies with
-`tools/updater-verify` against the key the application pins; its payload
-answers 200, and its SHA-256 (`81ce546e…`) is the one the build produced. The
-archive has no `._` entry. `/p/tura-notes` lists `v1.14.0` as the latest
-release, with the DMG `TuraNotes_1.14.0_aarch64.dmg` and the SHA-256 the build
-wrote (`53f38424…`).
+The macOS signature names `version:1.14.6` and verifies with
+`tools/updater-verify` against the key the application pins, and the same
+signature is refused when `1.14.5` is the version asked for. Its payload
+answers 200, and its SHA-256 (`85745850…`) is the one the build produced.
+`/p/tura-notes` lists `v1.14.6` as the latest release, with the DMG
+`TuraNotes_1.14.6_aarch64.dmg` and the SHA-256 the build wrote (`f080df20…`).
+
+The reading before this one, on 10/12/2026 at 18:58 UTC, differed only in the
+macOS row: `1.14.0`, published that minute from `c564349` (payload `81ce546e…`,
+DMG `53f38424…`).
 
 **macOS is ahead of Linux now.** Nothing after `1.12.22` has reached a Linux
 feed: `tools/build-linux.sh --publish` runs only on Linux, and the owner's Linux
