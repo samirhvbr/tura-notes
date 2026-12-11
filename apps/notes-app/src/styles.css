@@ -1175,7 +1175,11 @@ code { font-family: var(--font-mono); }
 .knowledge-graph .node-hit { fill: transparent; pointer-events: all; }
 
 /* Received sync owns an input barrier outside the ordinary app surfaces. */
-.sync-shell { height: 100vh; display: flex; flex-direction: column; }
+/* `env(safe-area-inset-top)` is the notch / Dynamic Island / status bar on a phone
+   and zero everywhere else. Without it the topmost bar sits under the status
+   bar, and on the welcome screen its only button sits under the clock. The
+   drawer pads itself (it is fixed and outside this flow); nothing else did. */
+.sync-shell { height: 100vh; box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); display: flex; flex-direction: column; }
 .sync-content { flex: 1; min-height: 0; }
 .sync-tools { display: flex; flex-wrap: wrap; align-items: baseline; flex-shrink: 0; max-height: 65%; overflow: auto; background: var(--bg-raised); border-top: 1px solid var(--line); }
 .sync-tools > .device-sync { flex: 1 1 auto; min-width: 0; }

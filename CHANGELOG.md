@@ -8,6 +8,17 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.8 - The top bar clears the status bar on a phone
+
+`index.html` asks for `viewport-fit=cover`, so on an iPhone the page starts
+under the status bar. Only the drawer padded itself for
+`safe-area-inset-top`. `.sync-shell`, the one wrapper both the welcome screen
+and the workspace sit inside, now has `padding-top: env(safe-area-inset-top,
+0px)`, with `box-sizing: border-box` so its `100vh` stays 100vh. The inset is
+zero wherever there is no notch, so the desktop is unchanged. On the iPhone 17
+Simulator today the workspace's top bar and the drawer start below the clock
+and the Dynamic Island.
+
 ## 1.14.8 - On iOS a workspace is created in the app's own folder, as there is no folder chooser
 
 The dialog plugin answers a directory pick on mobile with
