@@ -105,11 +105,11 @@ ADRs 040/042 keep mobile in this application, starting with the iOS container.
 The Android project is generated and committed (`gen/android`, 1.6.11), with
 the mobile entry point (1.6.16) and the narrow-screen layout (1.6.14 and
 1.6.15), and CI compiles the core for the four Android ABIs and the iOS
-simulator. The Apple project was generated on the branch `backup/ios-bringup`
-(1.11.8), where a debug build ran in the iOS Simulator on 12/10; that branch has
-not reached `master`, which has the iOS icons (1.12.17) and no generated Apple
-project. No external-folder adapter exists, and nothing has been seen running
-on a device or from an installed build.
+simulator, and since 1.14.8 the iOS shell. The Apple project is on `master`
+since 1.14.8 (from the branch `backup/ios-bringup`), and a debug build runs in
+the iOS Simulator; what it showed is in ACCEPTANCE-0.4.md. No external-folder
+adapter exists, and nothing has been seen running on a device or from an
+installed build.
 See [ACCEPTANCE-0.4.md](ACCEPTANCE-0.4.md) for the remaining scope.
 
 iOS and Android, against the same core.

@@ -188,10 +188,12 @@ than merely compiles — the open row in
 ## 4. Run milestone 0.4 on the MacBook
 
 [ADR-092](decisions.md#adr-092--milestone-04-is-exercised-on-the-macbook-and-on-a-physical-android-device)
-moves the mobile milestone here. **This section is written, not run:** no agent
-on the Linux machine reaches the Mac, so every command below is the documented
-path and none of it is evidence yet. The first run of it is what turns
-`MOBILE-0.4.md` from a contract into something observed.
+moves the mobile milestone here. **The iOS Simulator half has been run**, by an
+agent on the MacBook, on 12/10 and on 11/12 (`ACCEPTANCE-0.4.md` says what it
+showed); **the Android half has not:** this Mac has no Android SDK, and
+installing it, the first block below, is the owner's act. A run on a physical
+device, either kind, is what turns `MOBILE-0.4.md` from a contract into
+something observed.
 
 Why the Mac works where the Linux machine did not: on Apple Silicon the Android
 emulator runs `arm64-v8a` system images through Hypervisor.framework, with no
@@ -244,18 +246,27 @@ adb devices                                 # the phone must be listed as "devic
 npm run tauri -- android dev
 ```
 
-### iOS: the project has to be generated first
+### iOS: the project exists; run it on the Simulator
 
-`gen/apple` does not exist in the repository yet — `tauri ios init` only runs on
-macOS. Generate it once, **commit what it creates**, then run on the Simulator:
+`gen/apple` is committed since 1.14.8 (ADR-042). From the repository root:
 
 ```bash
-npm run tauri -- ios init                   # creates src-tauri/gen/apple — commit it
-npm run tauri -- ios dev                    # picks a Simulator
+tools/ios-simulator.sh                      # builds, installs and launches on "iPhone 17"
 ```
 
-A physical iPhone additionally needs an Apple development team set in Xcode
-for signing; the Simulator does not.
+```bash
+tools/ios-simulator.sh 31B22A00-0000-0000-0000-000000000000   # or a device name or UDID
+```
+
+It needs no dev server and no signing identity (it signs ad hoc). The CLI's own
+path, `npm run tauri -- ios dev`, failed on 12/10 because the Simulator runtime
+was older than the SDK; with a matching runtime it should work and was not
+tried on 11/12. After any `tauri ios init`, re-check `project.yml` against
+the copy in git: `init` overwrites it, and the Files-visible `Documents` keys
+live there.
+
+A physical iPhone additionally needs signing with the team in `tauri.conf.json`
+(`S65UBCTPN5`) and a development profile; the Simulator does not.
 
 ### What to record, and where
 

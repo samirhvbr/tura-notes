@@ -25,11 +25,15 @@ The following implementation and owner checks remain pending:
   resources, committed because ADR-042 calls them source. The generated
   `.gitignore` inside it excludes `build`, `local.properties`, `key.properties`
   and `keystore.properties`, so no build output and no signing material follows.
-  The Apple project still requires macOS.
+  ~~The Apple project still requires macOS.~~ — **done at 1.14.8**:
+  `apps/notes-app/src-tauri/gen/apple/` is on `master`, generated with Tauri 2.13,
+  with the privacy manifest and the Files-visible `Documents` folder.
 - ~~Tauri mobile entry point~~ — **done at 1.6.16**: `run()` carries
   `#[cfg_attr(mobile, tauri::mobile_entry_point)]`, and CI checks the shell for
-  arm64 Android alongside the core's four ABIs. The generated **Apple** project
-  still needs macOS.
+  arm64 Android alongside the core's four ABIs. ~~The generated **Apple** project
+  still needs macOS.~~ — **done at 1.14.8**, see above; since then CI also checks
+  the shell and `notes-ai` for the iOS Simulator (`cargo check`, which links
+  nothing).
 - ~~Full-screen editor, drawer navigation and Markdown keyboard toolbar~~ —
   **done at 1.6.14 and 1.6.15**: below 720px the sidebar leaves the flow and
   overlays, the editor takes the window, split view stacks, opening a note from
@@ -56,11 +60,60 @@ MacBook, where the emulator needs no KVM, and the physical device is an Android
 phone over USB ([OWNER-ACTS.md §4](OWNER-ACTS.md#4-run-milestone-04-on-the-macbook)).
 What every row waits for is that walk.
 
-One observation exists, and it ticks nothing: on 12/10 a debug build of the iOS
-app ran in the Simulator from the branch `backup/ios-bringup` (1.11.8), whose
-copy of this page records what worked and what did not. That branch has not
-reached `master`, which has the iOS icons (1.12.17) and no generated Apple
-project. The Android project is on `master` (1.6.11) and has not been run.
+The Android project is on `master` (1.6.11) and has not been run: this Mac has
+no Android SDK, and installing it is the owner's act
+([OWNER-ACTS.md §4](OWNER-ACTS.md#4-run-milestone-04-on-the-macbook)).
+
+## iOS: what the Simulator showed, and what a store build still needs
+
+> **Status:** observation, not acceptance. A debug build from
+> `tools/ios-simulator.sh`, ad-hoc signed, on an iPhone 17 Simulator; never a
+> physical device. No row of the list above is ticked by this.
+
+**11/12/2026, `1.14.8`, Xcode 27.2, iOS 27.2.** The app launches and the
+welcome screen draws; "Create Workspace" makes `Documents/notes` in the
+sandbox; a `.md` written into that folder from outside appears in the tree and
+is indexed; killing the app and starting it again brings the workspace back.
+The top bar and the drawer start below the status bar.
+
+**12/10/2026, the branch at `1.11.8`, iOS 26.5**, not repeated on 11/12: a note
+opened in CodeMirror, typed text reached the file, and the assistant's key was
+saved to and read back from the iOS keychain.
+
+**Seen on 11/12 and not fixed at `1.14.8`:**
+
+- **A workspace is stored by absolute path, and the container moves.** iOS
+  gives an installation a new container path across reinstalls, updates and
+  restores; on 12/10 the welcome screen then called the workspace unreachable.
+- **Focusing the editor zooms the page and shifts it sideways**, and it stays
+  shifted after the keyboard closes, with the rail and the status bar off
+  screen. iOS does not shrink the layout viewport for the keyboard, so the
+  Markdown row (`.mdbar`) sits under it. The branch recorded the same on 12/10
+  as "the page scrolls sideways when the keyboard opens" and "inputs below 16px
+  make iOS zoom the page".
+- **Desktop wording on a phone:** the new-note dialog says to right-click a
+  folder, the welcome screen and the settings offer "Check for updates" (an App
+  Store app does not update itself), and "Open received workspace", which needs
+  the desktop `notes-sync-client`, sits on the welcome screen.
+
+**Not built, and left out of this work:** "Open Folder" is the sandbox, not a
+folder the user picks; the security-scoped-bookmark adapter is unbuilt.
+
+**A store build (`--export-method app-store-connect`) still needs, in order:**
+
+1. The owner's decisions: export compliance (`ITSAppUsesNonExemptEncryption` is
+   deliberately unset: the app carries rustls and aws-lc-rs), the App Privacy
+   answers, a privacy-policy URL and a support URL, and review notes for the AI
+   assistant and the site sign-in.
+2. The bundle id `br.com.samirhv.notes` registered under team `S65UBCTPN5`, an
+   App Store Connect record, and a distribution profile. None of it was touched.
+3. A build number that rises on every upload (`--build-number N`) and
+   `--config '{"version":"X.Y.Z"}'`.
+4. The privacy manifest's required-reason APIs read again from a release device
+   archive: they were read on 12/10 at `1.11.8`, and aws-lc-rs has entered
+   since (`1.14.0`).
+5. A run on a physical iPhone, and TestFlight; and a decision on guideline 4.2
+   (minimum functionality) for an app whose only workspace is its own sandbox.
 
 The owner explicitly requested proceeding to milestone 0.5 after merging this
 foundation. That scheduling choice does not check off these mobile criteria.

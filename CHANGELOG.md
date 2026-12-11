@@ -8,6 +8,34 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.8 - The iOS Simulator is run by a script, and the 0.4 pages say what it showed
+
+`tools/ios-simulator.sh` builds the frontend, the Rust static library for
+`aarch64-apple-ios-sim` with `tauri/custom-protocol` (the frontend is embedded,
+so no dev server is needed) and the version stamped through `TAURI_CONFIG`
+(ADR-035), then runs `xcodebuild` with the project's "Build Rust Code" phase
+made a no-op, signs ad hoc (no identity, no keychain), installs and launches.
+It takes the device as a name or a UDID. It was written on 12/10, when the
+Tauri CLI refused every Simulator build on a Mac whose Simulator runtime was
+older than the SDK. That Mac now has Xcode 27.2 with the 27.2 runtime, so the
+header says the mismatch is gone, and that the script is kept because it needs
+no dev server and no CLI options server; whether `npm run tauri -- ios dev`
+works here now was not tried.
+
+The pages that described the Apple project as missing are corrected:
+`docs/ACCEPTANCE-0.4.md` (the project is done at this version, and a section
+says what the iPhone 17 Simulator showed today and what a store build still
+needs), `docs/MOBILE-0.4.md`, `docs/OWNER-ACTS.md` section 4 (the iOS steps run
+the existing project instead of generating it), `docs/roadmap.md` and the 0.4
+row of `.continue/README.md`. No acceptance line is ticked: the Simulator is
+not a device.
+
+What the Simulator showed that this version does not fix, each with a version
+of its own next: the workspace registry stores the container's absolute path,
+which iOS moves; focusing the editor zooms the page and shifts it sideways,
+the Markdown row sits under the keyboard, and the page stays shifted after the
+keyboard closes; and desktop wording on the phone.
+
 ## 1.14.8 - CI checks the assistant crate and the Tauri shell for the iOS Simulator
 
 The `iOS simulator core` job had to leave `notes-ai` out, because `keyring` 4
