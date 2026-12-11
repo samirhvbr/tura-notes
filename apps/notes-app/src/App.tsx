@@ -50,6 +50,7 @@ export default function App() {
   const fail = useWorkspace((s) => s.fail);
   const wsError = useWorkspace((s) => s.error);
   const notice = useWorkspace((s) => s.notice);
+  const moved = useWorkspace((s) => s.moved);
   const clearNote = useWorkspace((s) => s.clearNote);
   const doc = useEditor((s) => s.doc);
   const save = useEditor((s) => s.save);
@@ -373,9 +374,9 @@ export default function App() {
           {/* Something went right and the user has to be told which of two
               things it was — a delete that can be undone is not the same event
               as one that cannot (scope §7.7). */}
-          {notice && (
+          {(notice || moved) && (
             <div className="banner">
-              <span>{notice}</span>
+              <span>{notice ?? (moved && t("workspace.moved", moved))}</span>
               <button onClick={clearNote}>{t("notice.dismiss")}</button>
             </div>
           )}

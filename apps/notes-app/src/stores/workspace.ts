@@ -3,7 +3,7 @@ import { askConfirm, askText } from "../app/dialog";
 import { t as tr } from "../i18n";
 import * as ipc from "../ipc";
 import { acquireSyncBarrier, endSyncBarrier, isComposing, isSyncBarrierBusy } from "../ipc/barrier";
-import type { CoreError, Entry, NoteId, RelPath, WorkspaceInfo } from "../ipc";
+import type { CoreError, Entry, NoteId, RelPath, WorkspaceId, WorkspaceInfo } from "../ipc";
 import { useEditor } from "./editor";
 import { dirty as remoteDirty, useRemoteDoc } from "./remoteDoc";
 import { useTabs } from "./tabs";
@@ -42,6 +42,10 @@ interface WorkspaceState {
   leave: () => Promise<boolean>;
   /** Leave, then open `root`. In that order, so the guard is on the path. */
   switchTo: (root: string) => Promise<void>;
+  /** iOS: the system folder picker, then the switch (ADR-115). */
+  switchToPicked: () => Promise<void>;
+  /** A remembered workspace, by id, through its kept grant (ADR-115). */
+  reopen: (id: WorkspaceId) => Promise<void>;
   /** Ask for a name, leave, then create a workspace under `parent`. */
   createIn: (parent: string) => Promise<void>;
   list: (dir: RelPath) => Promise<void>;
@@ -58,8 +62,23 @@ interface WorkspaceState {
    *  Scope §7.7 requires the application to *say* which of two things it did,
    *  and an error banner is the wrong shape for something that went right. */
   notice: string | null;
+  /** The folder a workspace was found in after a rename or a move (ADR-115).
+   *  Kept as data and worded where it is drawn: the workspace is restored
+   *  before the settings load, and a sentence made then would be in the
+   *  system's language rather than the one the user chose. */
+  moved: { from: string; to: string } | null;
   note: (message: string) => void;
   clearNote: () => void;
+}
+
+/** The part of two folder paths that differs: two names after a rename, the
+ *  folders that changed after a move, never the device's whole storage path. */
+export function movedPaths(from: string, to: string): { from: string; to: string } {
+  const a = from.split("/");
+  const b = to.split("/");
+  let i = 0;
+  while (i < a.length - 1 && i < b.length - 1 && a[i] === b[i]) i++;
+  return { from: a.slice(i).join("/"), to: b.slice(i).join("/") };
 }
 
 export const useWorkspace = create<WorkspaceState>((set, get) => ({
@@ -70,13 +89,14 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   sort: "name",
 
   notice: null,
+  moved: null,
 
   setSort: (sort) => set({ sort }),
   collapseAll: () => set({ expanded: new Set() }),
 
   fail: (e) => set({ error: ipc.asCoreError(e) }),
   note: (notice) => set({ notice }),
-  clearNote: () => set({ notice: null }),
+  clearNote: () => set({ notice: null, moved: null }),
 
   async restore() {
     try {
@@ -90,7 +110,10 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   },
 
   async adopt(info) {
-    set({ info, listings: {}, expanded: new Set(), error: null });
+    // Renamed or moved since it was last open, and found by its grant
+    // (ADR-115): the same workspace, and the user is told where it went.
+    const moved = info.moved_from ? movedPaths(info.moved_from, info.root) : null;
+    set({ info, listings: {}, expanded: new Set(), error: null, moved });
     await get().list(ipc.ROOT);
   },
 
@@ -106,7 +129,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
         // Keep input frozen until nothing can point into the closed workspace.
         useEditor.getState().close();
         useTabs.getState().reset();
-        set({ info: null, listings: {}, expanded: new Set(), error: null, notice: null });
+        set({ info: null, listings: {}, expanded: new Set(), error: null, notice: null, moved: null });
       } finally {
         if (held) endSyncBarrier();
         // A debounce can expire during the claim as well as under the lock.
@@ -159,6 +182,38 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     } catch (e) {
       // Left, and could not arrive. Welcome is the honest place to be, and the
       // error says why the folder did not open.
+      get().fail(e);
+    }
+  },
+
+  async switchToPicked() {
+    // Picked before anything is left, so a cancel changes nothing. Only a
+    // folder actually picked closes the current workspace, through the same
+    // guard as every other switch.
+    let picked: string | null;
+    try {
+      picked = await ipc.workspacePickFolder();
+    } catch (e) {
+      get().fail(e);
+      return;
+    }
+    if (!picked) return;
+    if (!(await get().leave())) {
+      void ipc.workspacePickDiscard().catch(() => undefined);
+      return;
+    }
+    try {
+      await get().adopt(await ipc.workspaceOpenPicked(picked));
+    } catch (e) {
+      get().fail(e);
+    }
+  },
+
+  async reopen(id) {
+    if (!(await get().leave())) return;
+    try {
+      await get().adopt(await ipc.workspaceReopen(id));
+    } catch (e) {
       get().fail(e);
     }
   },

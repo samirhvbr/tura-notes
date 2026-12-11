@@ -6,6 +6,7 @@ import * as ipc from "../ipc";
 import type { WorkspaceEntry } from "../ipc";
 import { useWorkspace } from "../stores/workspace";
 import { Menu, type MenuRow } from "./Menu";
+import { inSandbox } from "./platform";
 
 /**
  * The workspace selector, in the sidebar footer.
@@ -27,6 +28,8 @@ export function WorkspaceMenu() {
   const leave = useWorkspace((s) => s.leave);
   const switchTo = useWorkspace((s) => s.switchTo);
   const createIn = useWorkspace((s) => s.createIn);
+  const switchToPicked = useWorkspace((s) => s.switchToPicked);
+  const reopen = useWorkspace((s) => s.reopen);
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<WorkspaceEntry[]>([]);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -46,6 +49,15 @@ export function WorkspaceMenu() {
   }, [open]);
 
   const pickFolder = async (create: boolean) => {
+    // iOS: "Open" is the system folder picker (ADR-115), and "Create" makes the
+    // workspace in the application's own folder. The dialog plugin refuses a
+    // directory pick there, and its refusal used to escape from this menu.
+    if (inSandbox()) {
+      if (!create) return switchToPicked();
+      const own = await ipc.sandboxRoot().catch(() => null);
+      if (own) await createIn(own);
+      return;
+    }
     const picked = await openDialog({ directory: true, multiple: false });
     if (typeof picked !== "string") return;
     if (create) await createIn(picked);
@@ -76,7 +88,7 @@ export function WorkspaceMenu() {
         label: w.display_name,
         hint: w.root,
         title: w.root,
-        run: () => void switchTo(w.root),
+        run: () => void (inSandbox() ? reopen(w.id) : switchTo(w.root)),
       }),
     ),
     { separator: true },

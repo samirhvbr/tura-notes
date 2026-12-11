@@ -703,5 +703,7 @@
   "guide.entry.highlight.note": "Não suportado: os sinais de igual ficam como digitados.",
   "guide.entry.definition.title": "Listas de definição",
   "guide.entry.definition.note": "Não suportado: as linhas ficam como digitadas.",
-  "guide.loading": "Carregando…"
+  "guide.loading": "Carregando…",
+  "workspace.moved": "A pasta foi renomeada ou movida desde a última vez que foi aberta, e o Tura a seguiu: de “{from}” para “{to}”. É o mesmo workspace, com as notas e as abas.",
+  "welcome.chooseAgain": "O Tura não alcança mais esta pasta pela permissão que recebeu. Escolha-a de novo em Abrir pasta; ela continua na lista abaixo até lá."
 }

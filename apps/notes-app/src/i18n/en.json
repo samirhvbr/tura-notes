@@ -703,5 +703,7 @@
   "guide.entry.highlight.note": "Not supported: the equals signs stay as typed.",
   "guide.entry.definition.title": "Definition lists",
   "guide.entry.definition.note": "Not supported: the lines stay as typed.",
-  "guide.loading": "Loading…"
+  "guide.loading": "Loading…",
+  "workspace.moved": "The folder was renamed or moved since it was last open, and Tura followed it: from “{from}” to “{to}”. It is the same workspace, with its notes and tabs.",
+  "welcome.chooseAgain": "Tura can no longer reach this folder through the permission it was given. Choose it again with Open Folder; it stays in the list below until you do."
 }

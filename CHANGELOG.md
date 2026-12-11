@@ -8,6 +8,25 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.13 - On iOS the welcome screen and the workspace menu open folders through the picker and say when a folder moved
+
+On iOS "Open Folder", on the welcome screen and in the workspace menu, now
+shows the system picker and opens what was picked; a cancel changes nothing.
+"Create Workspace" still makes the folder in the app's `Documents`. A
+remembered folder opens by its id, so that the core reaches it through its
+grant; when the grant cannot reach it, the welcome screen adds that the folder
+is to be chosen again with Open Folder and stays in the list until then.
+
+When the grant found the folder somewhere else, a banner says the folder was
+renamed or moved and that Tura followed it, from where to where, and that it
+is the same workspace. It names the two places by what differs between them,
+not by two absolute paths, and it is worded when it is drawn: the restore
+happens before the settings load, and worded earlier it came out in the
+phone's language instead of the one chosen in Settings. Both were seen in the
+Simulator and fixed before this commit. The welcome test now opens through the
+picker on iOS and asserts the dialog plugin is not called. No other test: the
+rest is wording and wiring, checked on screen in the Simulator in Portuguese.
+
 ## 1.14.13 - On iOS Open Folder shows the system folder picker and holds the picked folder's access
 
 The shell's half of ADR-115, in `src-tauri/src/ios_folder.rs`, with `objc2`

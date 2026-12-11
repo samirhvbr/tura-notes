@@ -74,7 +74,7 @@ export type {
   DraftInfo, DraftReason, Document, Entry, Eol, Heading, Link, LinkKind, NoteId,
   OpenedNote, QuickMatch, QuickOpen, RecoveredDraft, Reconciled, RelPath, Rendered, SaveResult,
   SearchHit, SearchId, SearchMode, SearchOpts, SearchProgress, Session, Settings,
-  Tab, Span, Task, WatchStatus, WorkspaceInfo, WorkspaceEntry,
+  Tab, Span, Task, WatchStatus, WorkspaceId, WorkspaceInfo, WorkspaceEntry,
 };
 
 /** Diagnostics, and the only shape here that is not generated. */
@@ -176,9 +176,20 @@ export const aiChatCancel = (chat: string) => invoke<void>("ai_chat_cancel", { c
 
 export const envReport = () => invoke<EnvReport>("env_report");
 
-/** The folder a workspace lives in where no folder chooser exists (iOS);
+/** The application's own folder on iOS, where "Create" makes a workspace;
  *  `null` everywhere else, where the user picks one. */
 export const sandboxRoot = () => invoke<string | null>("sandbox_root");
+/** The system folder picker on iOS (ADR-115): the folder's path, or `null`
+ *  when the user cancels. Nothing opens until `workspaceOpenPicked`. */
+export const workspacePickFolder = () => invoke<string | null>("workspace_pick_folder");
+/** Open the folder the picker returned, keeping the grant that reaches it again. */
+export const workspaceOpenPicked = (root: string) =>
+  invoke<WorkspaceInfo>("workspace_open_picked", { root });
+/** The folder picked will not be opened; its access is let go. */
+export const workspacePickDiscard = () => invoke<void>("workspace_pick_discard");
+/** Open a remembered workspace by id, through its kept grant where it has one. */
+export const workspaceReopen = (id: WorkspaceId) =>
+  invoke<WorkspaceInfo>("workspace_reopen", { id });
 export const workspaceOpen = (root: string) =>
   invoke<WorkspaceInfo>("workspace_open", { root });
 export const workspaceCreate = (parent: string, name: string) =>

@@ -60,14 +60,19 @@ function WelcomeContent() {
 
   const pick = async (create: boolean) => {
     try {
-      // Where there is no folder chooser (iOS) the application's own sandbox is
-      // the folder: "Create" makes one inside it and "Open" opens it, which is the
-      // folder the Files app shows. The dialog plugin refuses a directory pick on
-      // mobile, and that refusal used to be caught here and shown as an error, so
-      // neither button could ever open anything.
+      // On iOS "Open" is the system folder picker, which reaches any folder the
+      // Files app shows, and the grant that comes with the folder is kept so it
+      // opens again after a restart (ADR-115). "Create" makes the workspace in
+      // the application's own folder, as before. The dialog plugin refuses a
+      // directory pick on mobile, so it is never asked there.
       // A sandbox that cannot be asked for is not a reason to withhold the
       // picker where there is one.
       const sandbox = await ipc.sandboxRoot().catch(() => null);
+      if (sandbox !== null && !create) {
+        const chosen = await ipc.workspacePickFolder();
+        if (chosen) await adopt(await ipc.workspaceOpenPicked(chosen));
+        return;
+      }
       const picked = sandbox ?? (await openDialog({ directory: true, multiple: false }));
       if (typeof picked !== "string") return;
       if (create) {
@@ -105,7 +110,15 @@ function WelcomeContent() {
             <FolderPlus size={17} aria-hidden="true" />{t("welcome.create")}
           </button>
         </div>
-        {error && <p className="workspace-feedback" role="alert"><AlertCircle size={16} aria-hidden="true" />{errorText(error)}</p>}
+        {error && (
+          <p className="workspace-feedback" role="alert">
+            <AlertCircle size={16} aria-hidden="true" />
+            {errorText(error)}
+            {/* On iOS a folder out of reach is one its grant no longer finds:
+                the entry is kept, and the way back is to choose it again. */}
+            {error.code === "unavailable" && inSandbox() && ` ${t("welcome.chooseAgain")}`}
+          </p>
+        )}
         {recent.length > 0 && (
           <section className="recent">
             <h2>{t("welcome.recent")}</h2>
@@ -113,7 +126,11 @@ function WelcomeContent() {
               {recent.slice(0, 8).map((w) => (
                 <li key={w.id}>
                   <button className="recent-open" title={w.root}
-                    onClick={() => ipc.workspaceOpen(w.root).then(adopt).catch(fail)}>
+                    onClick={() =>
+                      (inSandbox() ? ipc.workspaceReopen(w.id) : ipc.workspaceOpen(w.root))
+                        .then(adopt)
+                        .catch(fail)
+                    }>
                     <Folder size={18} aria-hidden="true" />
                     <span className="recent-location">
                       <strong>{w.display_name}</strong>
