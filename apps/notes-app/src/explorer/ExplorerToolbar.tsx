@@ -8,6 +8,9 @@ import * as ipc from "../ipc";
 import { ROOT } from "../ipc";
 import { useTabs } from "../stores/tabs";
 import { useWorkspace } from "../stores/workspace";
+import { inSandbox } from "../app/platform";
+
+const where = () => (inSandbox() ? "tree.create.where.touch" : "tree.create.where");
 
 /**
  * The explorer's toolbar (`.continue/0.1d-interface.md` §4.2).
@@ -45,8 +48,8 @@ export function ExplorerToolbar() {
       title: t("tree.newNote"),
       // These two create at the ROOT, and nothing said so — which is half
       // of why a folder looked unusable. The other half is now a right-click
-      // on the folder itself.
-      label: `${t("tree.newNote.prompt")} ${t("tree.create.where")}`,
+      // on the folder itself, or its ⋮ where there is no right-click (iOS).
+      label: `${t("tree.newNote.prompt")} ${t(where())}`,
       initial: "",
       confirmLabel: t("dialog.create"),
       validate: (v) => (v.trim() ? null : t("dialog.nameRequired")),
@@ -68,8 +71,8 @@ export function ExplorerToolbar() {
       title: t("tree.newFolder"),
       // These two create at the ROOT, and nothing said so — which is half
       // of why a folder looked unusable. The other half is now a right-click
-      // on the folder itself.
-      label: `${t("tree.newFolder.prompt")} ${t("tree.create.where")}`,
+      // on the folder itself, or its ⋮ where there is no right-click (iOS).
+      label: `${t("tree.newFolder.prompt")} ${t(where())}`,
       initial: "",
       confirmLabel: t("dialog.create"),
       validate: (v) => (v.trim() ? null : t("dialog.nameRequired")),

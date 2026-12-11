@@ -10,6 +10,7 @@ import type { OpenDoc } from "../stores/editor";
 import { useSync } from "../stores/sync";
 import { useWorkspace } from "../stores/workspace";
 import { errorText } from "./StatusBar";
+import { inSandbox } from "./platform";
 
 export function ReceivedSyncShell({ children }: { children: ReactNode }) {
   const locked = useSyncExternalStore(subscribeBarrier, isSyncLocked);
@@ -152,9 +153,12 @@ export function ReceivedSyncControls() {
     finally { setWorking(false); }
   }
 
-  if (info && !connected && !recovery && !working && !message) return null;
+  // A received workspace is a folder a desktop `notes-sync-client` writes, opened
+  // with a folder picker; iOS has neither, so the button is not offered there.
+  const offerOpen = !info && !inSandbox();
+  if (!offerOpen && !connected && !recovery && !working && !message) return null;
   return <section className="received-controls" data-sync-controls aria-label={t("received.title")}>
-    {!info && <button disabled={locked || working} title={t("received.pick")} onClick={() => void openReceived()}>{t("received.open")}</button>}
+    {offerOpen && <button disabled={locked || working} title={t("received.pick")} onClick={() => void openReceived()}>{t("received.open")}</button>}
     {connected && <button disabled={locked || working} onClick={() => void apply()}>{t("received.apply")}</button>}
     {recovery && <button disabled={working} onClick={() => void recover()}>{t("received.retryReload")}</button>}
     {recovery && <button disabled={working} onClick={() => void restart()}>{t("received.restart")}</button>}

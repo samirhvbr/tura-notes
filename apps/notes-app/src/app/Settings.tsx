@@ -1,4 +1,5 @@
 import { UpdateButton } from "./Updater";
+import { inSandbox } from "./platform";
 import { AiSettingsSection } from "./AiSettings";
 import { useModalSurface } from "./modal";
 import { useEffect, useState } from "react";
@@ -160,7 +161,7 @@ export function SettingsPanel({
           </>
         )}
 
-        <UpdateButton />
+        {!inSandbox() && <UpdateButton />}
         {error && <p className="bad">{error}</p>}
 
         <div className="actions">

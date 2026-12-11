@@ -102,10 +102,14 @@ saved to and read back from the iOS keychain.
   open, the page kept its scale and position and everything down to the status
   bar and Device sync sat above the keyboard; closed, the page came back in
   place. Typing with accents, a dead key and an IME is still a device row.
-- **Not fixed at `1.14.8`: desktop wording on a phone.** The new-note dialog
-  says to right-click a folder, the welcome screen and the settings offer "Check for updates" (an App
-  Store app does not update itself), and "Open received workspace", which needs
-  the desktop `notes-sync-client`, sits on the welcome screen.
+- **Desktop wording on a phone.** The new-note dialog said to right-click a
+  folder, the welcome screen and the settings offered "Check for updates" (an
+  App Store app does not update itself), and "Open received workspace", which
+  needs the desktop `notes-sync-client`, sat on the welcome screen. **Fixed in
+  `1.14.11`:** on iOS the dialogs say to tap the ⋮ beside a folder, and the
+  update line and the received-workspace button are not drawn; seen in the
+  Simulator on 11/12 in English and Portuguese. Still the desktop's: the ⋮
+  button's accessible name says "right-click", which VoiceOver would read.
 
 **Not built, and left out of this work:** "Open Folder" is the sandbox, not a
 folder the user picks; the security-scoped-bookmark adapter is unbuilt.

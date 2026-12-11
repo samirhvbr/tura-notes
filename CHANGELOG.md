@@ -8,6 +8,33 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.11 - On iOS the screens no longer use the desktop's wording
+
+In the iPhone Simulator on 11/12 three things on screen were the desktop's.
+The new-note and new-folder dialogs said to right-click a folder, which a phone
+cannot do. The welcome screen and Settings offered "Check for updates", though
+an App Store app is updated by the store and the app's own updater is
+desktop-only. And "Open received workspace" sat at the foot of the welcome
+screen, though it opens a folder that a desktop `notes-sync-client` writes,
+chosen with a folder picker that iOS does not have.
+
+`app/platform.ts` now reads, once and before the first screen is drawn,
+whether the app runs in a sandbox with no folder chooser. The answer comes from
+the `sandbox_root` command, the same one that makes "Create Workspace" use the
+app's own folder on iOS. Where the answer is yes, the two dialogs say to tap the
+⋮ beside a folder; the update line ("You are running X. Check for updates") is
+not drawn, and the running version stays in Settings under Diagnostics; and the
+received-workspace button is not offered. Where the answer is no, cannot be
+read, or takes more than a second, nothing changes: that is the desktop. The two
+dialog prompts also gain the period they were missing, in both languages.
+
+Text only, so no new test: the frontend tests of `app/` and `explorer/` pass
+unchanged (178), and the screens were checked in the Simulator in English and
+Portuguese. One desktop phrase is left: the ⋮ button's accessible name still
+says "right-click for rename, duplicate, move and delete", which VoiceOver
+would read. It was not in this pass and is recorded in `ACCEPTANCE-0.4.md`.
+No acceptance line is ticked.
+
 ## 1.14.10 - On a phone the keyboard no longer zooms or shifts the page, and the Markdown row stays above it
 
 In the iPhone Simulator on 11/12, focusing the editor zoomed the page and

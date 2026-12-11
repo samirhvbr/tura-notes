@@ -1,5 +1,6 @@
 import { AlertCircle, Folder, FolderOpen, FolderPlus } from "lucide-react";
 import { UpdateButton } from "./Updater";
+import { inSandbox } from "./platform";
 import { Dialog } from "./DialogHost";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
@@ -130,7 +131,7 @@ function WelcomeContent() {
         )}
         {refused && <p className="workspace-feedback" role="alert"><AlertCircle size={16} aria-hidden="true" />{refused}</p>}
         <footer className="welcome-tools">
-          <UpdateButton />
+          {!inSandbox() && <UpdateButton />}
           <button className="quiet-button" onClick={() => void removeAll()}>{t("welcome.removeData")}</button>
         </footer>
       </div>
