@@ -8,6 +8,98 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.14 - Integrate the reviewed Dependabot updates #167 to #177
+
+Dependabot opened #167 to #177 on 14/12. #167, #174 and #177 were green. The
+other eight failed only `contracts`, at `tools/third-party.py --check`: the
+notices name every shipped version, and a Dependabot branch cannot regenerate
+them. A merge from GitHub's button would also have moved master with no version
+and no Release (1.11.24). All eleven land here together, the way 1.12.22 took
+#144 to #151, and none is left out.
+
+`rusqlite` 0.44.0 (#173) is a minor version under 1.0, so it was allowed to break
+the API, and it did in places: `ToSql` was refactored, the virtual-table API lost
+its lifetime and now requires `Send`, the SQL string builder implements
+`std::io::Write` instead of `std::fmt::Write`, and the `chrono` adapter is
+deprecated. None of that is used here. `notes-index` is the only crate that calls
+rusqlite, through `params!`, `prepare`, `query_row`, `query_map`, transactions
+and the `user_version`, journal and foreign-key pragmas. It has no `ToSql` or
+`FromSql` of its own, no virtual table and no `chrono` feature, and it compiles
+unchanged. `libsqlite3-sys` 0.41.0 comes with it and bundles SQLite 3.55.0 in
+place of 3.54.1. The index and registry schemas and their `user_version` do not
+change, so nothing is rebuilt on upgrade. `sqlite-wasm-rs` moves from rusqlite to
+`libsqlite3-sys`, 0.6.3 to 0.7.0. It is built only for `wasm32-unknown-unknown`,
+which nothing here targets. It stays in the notices because the script walks the
+dependency graph without filtering by target. The nine `notes-index` storage
+tests run on the new SQLite. They cover the schema migrations, the refusal of a
+future schema, the FTS5 search and the registry snapshots.
+
+`ammonia` 4.2.6 (#175) sanitizes the URLs in `<source srcset>` and in the `cite`
+attribute of `blockquote`, `q`, `ins` and `del`. It also resolves URLs inside
+nested CSS functions in sanitized styles. The preview's allowlist in
+`notes-markdown` allows none of those attributes. It keeps `style` only on table
+cells, and only as one of three exact alignment strings. So neither fix reaches
+this configuration. The fix that does reach it removes quadratic parsing time on
+tables with many foster-parented children. The preview sanitizes whatever HTML a
+note holds, so that was a note that could make it slow.
+
+`apple-native-keyring-store` 1.0.3 (#170) reports one more common keychain
+error, a duplicate item, as what it is rather than as a platform failure.
+`notes-ai` names that store on iOS for API keys and the site credential (1.14.8).
+#170's lock also takes `keyring-core` 1.1.0, so it contains #171. That release
+adds named stores and creating an entry in a given store, which nothing here
+uses. `objc2` 0.6.5 (#168) is one fix cherry-picked onto 0.6.4, for the iOS
+folder picker's bindings (ADR-115). `rust` 1.100.1-bookworm (#167) is the
+server's build stage, pinned to the digest Dependabot reviewed. Docker Hub
+re-pushed that tag on 19/12, so the tag now names another digest, but the pinned
+one is still served (an OCI index, HTTP 200). The runtime image,
+`debian:bookworm-slim`, does not change.
+
+On the frontend, `lucide-react` 1.90.0 (#169) and the two CodeMirror packages are
+what ship in the bundle. lucide 1.77 to 1.90 add and redraw icons. The 33 that
+this app imports are all still exported, and the typecheck refuses a missing
+export. `@codemirror/view` 6.44.3 (#172) fixes a regression where a change at the
+end of the document could add a spurious trailing newline. A newline the user did
+not type is exactly the kind of write the byte-preservation rule exists to
+refuse. It also hides the iOS selection
+handles while the editor is not focused, and steadies momentum scrolling on iOS.
+`@codemirror/lang-markdown` 6.5.3 (#176) lets `pasteURLAsLink` wrap selected
+markup. Nothing here calls it, and #176 also raises the declared range from
+`^6.3.0` to `^6.5.3`. `vitest` 5.1.2 (#174) and `jsdom` 31.2.0 (#177) are
+development dependencies. jsdom 31.1 added `window.matchMedia`. `stores/ui.ts`
+asks for it only when it exists, and the tests that depend on it stub `window`
+themselves. A jsdom window, at its 1024 × 768 virtual screen, reads as wide,
+just as the missing function did.
+
+Neither lock is exactly what its package manager regenerated. The differences
+were set back to what the pull requests reviewed, as 1.12.29 did for
+`@rolldown/pluginutils`. Cargo re-resolved after the rusqlite manifest change.
+It moved `cssparser-macros` from `syn` 3.0.5 to 2.0.119 and `tempfile` from
+`getrandom` 0.4.3 to 0.3.4: both edges are ranges (`>=2,<4` and `>=0.3,<0.5`),
+and both versions were already in the lock. It also chose `sqlite-wasm-rs`
+0.7.1, published after the review. The two edges go back to master's, and
+`sqlite-wasm-rs` is pinned to the reviewed 0.7.0. The result is byte-identical
+to master with #168, #170, #173 and #175 applied, and `cargo metadata --locked`
+accepts it. `npm install` chose versions published since 14/12: `jsdom` 31.3.0
+(which adds `character-entities`), `lucide-react` 1.94.0, `lru-cache` 11.6.4,
+`tldts` and `tldts-core` 7.6.10, `tough-cookie` 6.1.1 and `whatwg-url` 17.3.2.
+It also moved `magic-string` under vitest from 1.4.5 to 1.5.2. The lock is
+master plus the five pull requests' entries instead, compared entry by entry.
+`npm install --package-lock-only` leaves it byte-identical, so npm accepts it as
+its own resolution, and `npm ci` installs it. The notices are regenerated from
+both locks.
+
+Measured on the tree of this commit, on Linux x86-64 with rustc 1.96.0: the
+complete local gate passed all 49 steps in 5m04s. That covers native and Windows
+Clippy with warnings denied, and 882 workspace tests passed, 0 failed and 11
+ignored. It also ran fresh RustSec and npm audits, the server, MCP and co-tenant
+tests, byte preservation, and the full-disk test on a real tmpfs in a user
+namespace. Then the generated IPC types, the notices, and 457 frontend tests in
+49 files under `vitest` 5.1.2, with the production build. macOS, iOS and native
+Windows do not run here. A pull request's CI builds Linux and the Android core,
+and the next nightly runs the rest. The device-only parts of the iOS fixes in
+`@codemirror/view` and the keychain store are first seen on a device.
+
 ## 1.14.13 - The iOS folder contract, the 0.4 acceptance notes, the roadmap and the queue index record the picker
 
 `docs/IOS-0.4.md` is new: what the user does, what is remembered and where,
