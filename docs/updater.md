@@ -332,7 +332,57 @@ previous version of this paragraph recorded, in good faith, as a path to
 confirm. 1.1.17 moved the default to `.125` and 1.1.14's preflight now passes
 against it.
 
-### What is published, measured from outside — 11/12/2026
+### What is published, measured from outside — 21/12/2026
+
+Read back over HTTPS from `https://samirhv.com.br` on 21/12/2026 at 18:35 UTC,
+with the repository at `1.14.14`. Nothing was published to take this reading.
+
+| Feed | Version | Signed, by its trusted comment |
+|---|---|---|
+| `darwin-aarch64-app.json` | **`1.14.12`** | 11/12/2026 22:07 UTC, 428-byte signature |
+| `linux-x86_64-deb.json` | **`1.14.12`** | 11/12/2026 22:10 UTC, 440 bytes |
+| `linux-x86_64-appimage.json` | **`1.14.12`** | 11/12/2026 22:10 UTC, 444 bytes |
+| `linux-x86_64-rpm.json` | **`1.11.17`** | 16/10/2026 19:48 UTC, 444 bytes |
+
+**Each `1.14.12` payload was checked end to end, not only its feed.** Every
+payload URL answers 200. Each payload was streamed once from its URL into
+`tools/updater-verify`, with the signature from its feed and the key the
+application pins (`tauri.conf.json`), and into `shasum -a 256`, with nothing
+written to disk:
+
+| Payload | Bytes | Verified as `1.14.12` | Asked as `1.14.11` | SHA-256 |
+|---|---|---|---|---|
+| macOS `TuraNotes.app.tar.gz` | 7,345,098 | accepted | refused | `5a115a557449d61e0d56687a875b4e66a7c10777cd1971fc635d43169437e800` |
+| `TuraNotes_1.14.12_amd64.deb` | 9,190,656 | accepted | refused | `bf4278987ebc504d85bbaaaa78f5f774b6216ccb9c231638f687901d1a7a3996` |
+| `TuraNotes_1.14.12_amd64.AppImage` | 102,627,832 | accepted | refused | `524dd8680675e53389e10ea7de855c08a7bce5b3e6496f54eee3de0b96dc9019` |
+
+The refusal is the check of the signed version (ADR-101): *"the signature was
+made for `1.14.12`, not for `1.14.11`"*, which is what an installed app that
+requires a signed version reads. The macOS payload cut at 7,000,000 bytes fails
+the signature itself (`InvalidSignature`), so the check rejects a truncated
+payload, not just a mislabelled one. The first 16 hex digits of each SHA-256 are the
+ones in its payload's file name on the server, which is how the publish names
+what it uploads. The `.rpm` payload still answers 200 (8,175,158 bytes).
+
+`/p/tura-notes` lists `v1.14.12` as the latest release, dated 11 Dec 2026, with
+three files: the DMG `TuraNotes_1.14.12_aarch64.dmg` (SHA-256 `20538a8e…`), and
+the `.deb` and AppImage with exactly the SHA-256 values in the table above.
+Nothing after `1.14.12` is on the page or in any feed: `1.14.13` and `1.14.14`
+are GitHub Releases only.
+
+**All three feeds that the publish still writes are together at `1.14.12`.**
+The GitHub Release `1.14.12` was published at 21:00 UTC on 11/12; the macOS feed
+followed at 22:07 and the two Linux feeds at 22:10.
+
+**No session on this Mac records that publication, and no answer from the owner
+records who ran it.** What this Mac does hold is the macOS half: the
+`TuraNotes.app.tar.gz` that the main checkout's `target/release/bundle/macos/`
+received at 22:07 UTC on 11/12 has the published payload's SHA-256 and the same
+signed timestamp, and the DMG beside it carries the page's SHA-256. No
+`1.14.12` Linux package exists under this Mac's checkouts, and
+`tools/build-linux.sh --publish` runs only on Linux.
+
+### What was published at 17:39 UTC on 11/12/2026, kept as the record it is
 
 Read back over HTTPS from `https://samirhv.com.br` on 11/12/2026 at 17:39 UTC,
 six minutes after `./build-local.sh --publish` published the macOS feed at
@@ -356,10 +406,12 @@ The reading before this one, on 10/12/2026 at 18:58 UTC, differed only in the
 macOS row: `1.14.0`, published that minute from `c564349` (payload `81ce546e…`,
 DMG `53f38424…`).
 
-**macOS is ahead of Linux now.** Nothing after `1.12.22` has reached a Linux
-feed: `tools/build-linux.sh --publish` runs only on Linux, and the owner's Linux
-machine is where it is run (R8-03 on the owner's board). The `.rpm` paragraph
-below is still true.
+**macOS was ahead of Linux at this reading, and stopped being so the same
+evening.** At 17:39 nothing after `1.12.22` had reached a Linux feed:
+`tools/build-linux.sh --publish` runs only on Linux, and the owner's Linux
+machine is where it is run (R8-03 on the owner's board). At 22:10 UTC the `.deb`
+and AppImage feeds moved to `1.14.12`, together with macOS — the 21/12 reading
+above. The `.rpm` paragraph below is still true.
 
 ### What was published at 12:05 UTC on 10/12/2026, kept as the record it is
 

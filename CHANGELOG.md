@@ -8,6 +8,30 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.15 - The updater page records the feeds at 1.14.12, verified from outside
+
+`docs/updater.md` still opened with the reading of 11/12 at 17:39 UTC: macOS at
+`1.14.6`, Linux at `1.12.22`, and a paragraph saying macOS was ahead. That
+stopped being true the same evening. Read back over HTTPS on 21/12 at 18:35
+UTC, the macOS, `.deb` and AppImage feeds all serve `1.14.12`, signed between
+22:07 and 22:10 UTC on 11/12; the `.rpm` feed is still `1.11.17` (D09-05).
+
+The page now opens with that reading, measured end to end rather than from the
+feeds alone. Each of the three payloads was streamed once from its URL into
+`tools/updater-verify`, against the key the application pins, and into
+`shasum -a 256`, with nothing written to disk. Each verifies as `1.14.12` and
+is refused as `1.14.11`, and a truncated payload fails the signature itself.
+The `.deb` and AppImage SHA-256 values are the ones `/p/tura-notes` lists; that
+page names `1.14.12` as the latest release, and nothing after it is in a feed.
+
+The 11/12 reading stays as the record it is, with its paragraph about macOS
+being ahead corrected to say when that ended. The page does not say who
+published `1.14.12`: no session on this Mac records it and the owner has not
+said. It records what this Mac does hold, which is the macOS half: the bundle
+left in the main checkout at 22:07 UTC has the published payload's SHA-256. The
+queue's desktop-update row and the two feed lines of `.loop/STATUS.md` move to
+the same reading.
+
 ## 1.14.14 - Integrate the reviewed Dependabot updates #167 to #177
 
 Dependabot opened #167 to #177 on 14/12. #167, #174 and #177 were green. The
