@@ -27,10 +27,10 @@ here, as MPL-2.0 section 3.2 requires.
 | Rust: `aho-corasick` | 1.1.5 | Unlicense OR MIT | https://github.com/BurntSushi/aho-corasick |
 | Rust: `alloc-no-stdlib` | 3.0.0 | BSD-3-Clause | https://github.com/dropbox/rust-alloc-no-stdlib |
 | Rust: `alloc-stdlib` | 0.3.0 | BSD-3-Clause | https://github.com/dropbox/rust-alloc-no-stdlib |
-| Rust: `ammonia` | 4.2.5 | MIT OR Apache-2.0 | https://github.com/rust-ammonia/ammonia |
+| Rust: `ammonia` | 4.2.6 | MIT OR Apache-2.0 | https://github.com/rust-ammonia/ammonia |
 | Rust: `android_system_properties` | 0.1.6 | MIT OR Apache-2.0 | https://github.com/nical/android_system_properties |
 | Rust: `anyhow` | 1.0.104 | MIT OR Apache-2.0 | https://github.com/dtolnay/anyhow |
-| Rust: `apple-native-keyring-store` | 1.0.2 | MIT OR Apache-2.0 | https://github.com/open-source-cooperative/apple-native-keyring-store.git |
+| Rust: `apple-native-keyring-store` | 1.0.3 | MIT OR Apache-2.0 | https://github.com/open-source-cooperative/apple-native-keyring-store.git |
 | Rust: `arrayvec` | 0.7.8 | MIT OR Apache-2.0 | https://github.com/bluss/arrayvec |
 | Rust: `async-broadcast` | 0.7.2 | MIT OR Apache-2.0 | https://github.com/smol-rs/async-broadcast |
 | Rust: `async-channel` | 2.5.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/async-channel |
@@ -265,7 +265,7 @@ here, as MPL-2.0 section 3.2 requires.
 | Rust: `jsonptr` | 0.8.2 | MIT OR Apache-2.0 | https://github.com/chanced/jsonptr |
 | Rust: `keyboard-types` | 0.8.3 | MIT OR Apache-2.0 | https://github.com/rust-windowing/keyboard-types |
 | Rust: `keyring` | 4.2.0 | MIT OR Apache-2.0 | https://github.com/open-source-cooperative/keyring-rs |
-| Rust: `keyring-core` | 1.0.0 | MIT OR Apache-2.0 | https://github.com/open-source-cooperative/keyring-core.git |
+| Rust: `keyring-core` | 1.1.0 | MIT OR Apache-2.0 | https://github.com/open-source-cooperative/keyring-core.git |
 | Rust: `kqueue` | 1.2.1 | MIT | https://gitlab.com/rust-kqueue/rust-kqueue |
 | Rust: `kqueue-sys` | 1.1.2 | MIT | https://gitlab.com/rust-kqueue/rust-kqueue-sys |
 | Rust: `libappindicator` | 0.10.0 | Apache-2.0 OR MIT | https://crates.io/crates/libappindicator |
@@ -274,7 +274,7 @@ here, as MPL-2.0 section 3.2 requires.
 | Rust: `libdbus-sys` | 0.2.7 | Apache-2.0/MIT | https://github.com/diwic/dbus-rs |
 | Rust: `libloading` | 0.9.1 | ISC | https://github.com/nagisa/rust_libloading/ |
 | Rust: `libredox` | 0.1.23 | MIT | https://gitlab.redox-os.org/redox-os/libredox.git |
-| Rust: `libsqlite3-sys` | 0.40.0 | MIT | https://github.com/rusqlite/rusqlite |
+| Rust: `libsqlite3-sys` | 0.41.0 | MIT | https://github.com/rusqlite/rusqlite |
 | Rust: `linux-raw-sys` | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | https://github.com/sunfishcode/linux-raw-sys |
 | Rust: `litemap` | 0.8.3 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | Rust: `lock_api` | 0.4.14 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot |
@@ -314,7 +314,7 @@ here, as MPL-2.0 section 3.2 requires.
 | Rust: `num-traits` | 0.2.19 | MIT OR Apache-2.0 | https://github.com/rust-num/num-traits |
 | Rust: `num_enum` | 0.7.6 | BSD-3-Clause OR MIT OR Apache-2.0 | https://github.com/illicitonion/num_enum |
 | Rust: `num_enum_derive` | 0.7.6 | BSD-3-Clause OR MIT OR Apache-2.0 | https://github.com/illicitonion/num_enum |
-| Rust: `objc2` | 0.6.4 | MIT | https://github.com/madsmtm/objc2 |
+| Rust: `objc2` | 0.6.5 | MIT | https://github.com/madsmtm/objc2 |
 | Rust: `objc2-app-kit` | 0.3.2 | Zlib OR Apache-2.0 OR MIT | https://github.com/madsmtm/objc2 |
 | Rust: `objc2-cloud-kit` | 0.3.2 | Zlib OR Apache-2.0 OR MIT | https://github.com/madsmtm/objc2 |
 | Rust: `objc2-core-data` | 0.3.2 | Zlib OR Apache-2.0 OR MIT | https://github.com/madsmtm/objc2 |
@@ -389,7 +389,7 @@ here, as MPL-2.0 section 3.2 requires.
 | Rust: `rfd` | 0.18.0 | MIT | https://github.com/PolyMeilex/rfd |
 | Rust: `ring` | 0.17.14 | Apache-2.0 AND ISC | https://github.com/briansmith/ring |
 | Rust: `rsqlite-vfs` | 0.2.0 | MIT | https://github.com/Spxg/sqlite-wasm-rs |
-| Rust: `rusqlite` | 0.43.0 | MIT | https://github.com/rusqlite/rusqlite |
+| Rust: `rusqlite` | 0.44.0 | MIT | https://github.com/rusqlite/rusqlite |
 | Rust: `rust-ini` | 0.21.3 | MIT | https://github.com/zonyitoo/rust-ini |
 | Rust: `rustc-hash` | 2.1.3 | Apache-2.0 OR MIT | https://github.com/rust-lang/rustc-hash |
 | Rust: `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | https://github.com/bytecodealliance/rustix |
@@ -443,7 +443,7 @@ here, as MPL-2.0 section 3.2 requires.
 | Rust: `softbuffer` | 0.4.8 | MIT OR Apache-2.0 | https://github.com/rust-windowing/softbuffer |
 | Rust: `soup3` | 0.9.0 | MIT | https://gitlab.gnome.org/World/Rust/soup3-rs |
 | Rust: `soup3-sys` | 0.9.0 | MIT | https://gitlab.gnome.org/World/Rust/soup3-rs |
-| Rust: `sqlite-wasm-rs` | 0.6.3 | MIT | https://github.com/Spxg/sqlite-wasm-rs |
+| Rust: `sqlite-wasm-rs` | 0.7.0 | MIT | https://github.com/Spxg/sqlite-wasm-rs |
 | Rust: `stable_deref_trait` | 1.2.1 | MIT OR Apache-2.0 | https://github.com/storyyeller/stable_deref_trait |
 | Rust: `string_cache` | 0.11.0 | MIT OR Apache-2.0 | https://github.com/servo/string-cache |
 | Rust: `stringprep` | 0.1.5 | MIT/Apache-2.0 | https://github.com/sfackler/rust-stringprep |
@@ -639,7 +639,7 @@ here, as MPL-2.0 section 3.2 requires.
 | npm: `@codemirror/lang-json` | 6.0.2 | MIT | https://github.com/codemirror/lang-json.git |
 | npm: `@codemirror/lang-less` | 6.0.2 | MIT | https://github.com/codemirror/lang-less.git |
 | npm: `@codemirror/lang-liquid` | 6.3.2 | MIT | git+https://github.com/codemirror/lang-liquid.git |
-| npm: `@codemirror/lang-markdown` | 6.5.2 | MIT | git+https://code.haverbeke.berlin/codemirror/lang-markdown.git |
+| npm: `@codemirror/lang-markdown` | 6.5.3 | MIT | git+https://code.haverbeke.berlin/codemirror/lang-markdown.git |
 | npm: `@codemirror/lang-php` | 6.0.2 | MIT | https://github.com/codemirror/lang-php.git |
 | npm: `@codemirror/lang-python` | 6.2.1 | MIT | https://github.com/codemirror/lang-python.git |
 | npm: `@codemirror/lang-rust` | 6.0.2 | MIT | https://github.com/codemirror/lang-rust.git |
@@ -655,7 +655,7 @@ here, as MPL-2.0 section 3.2 requires.
 | npm: `@codemirror/lint` | 6.9.7 | MIT | git+https://code.haverbeke.berlin/codemirror/lint.git |
 | npm: `@codemirror/search` | 6.7.3 | MIT | git+https://code.haverbeke.berlin/codemirror/search.git |
 | npm: `@codemirror/state` | 6.7.6 | MIT | git+https://code.haverbeke.berlin/codemirror/state.git |
-| npm: `@codemirror/view` | 6.44.2 | MIT | git+https://code.haverbeke.berlin/codemirror/view.git |
+| npm: `@codemirror/view` | 6.44.3 | MIT | git+https://code.haverbeke.berlin/codemirror/view.git |
 | npm: `@lezer/common` | 1.5.2 | MIT | https://github.com/lezer-parser/common.git |
 | npm: `@lezer/cpp` | 1.1.6 | MIT | git+https://code.haverbeke.berlin/lezer/cpp.git |
 | npm: `@lezer/css` | 1.3.6 | MIT | git+https://code.haverbeke.berlin/lezer/css.git |
@@ -678,7 +678,7 @@ here, as MPL-2.0 section 3.2 requires.
 | npm: `codemirror` | 6.0.2 | MIT | https://github.com/codemirror/basic-setup.git |
 | npm: `crelt` | 1.0.7 | MIT | git+https://code.haverbeke.berlin/marijn/crelt.git |
 | npm: `csstype` | 3.2.3 | MIT | https://github.com/frenic/csstype |
-| npm: `lucide-react` | 1.76.0 | ISC | https://github.com/lucide-icons/lucide.git |
+| npm: `lucide-react` | 1.90.0 | ISC | https://github.com/lucide-icons/lucide.git |
 | npm: `react` | 19.3.1 | MIT | https://github.com/react/react.git |
 | npm: `react-dom` | 19.3.1 | MIT | https://github.com/react/react.git |
 | npm: `scheduler` | 0.28.0 | MIT | https://github.com/react/react.git |
@@ -689,7 +689,7 @@ here, as MPL-2.0 section 3.2 requires.
 
 Each text is given once, followed by the packages that ship it.
 
-### @codemirror/autocomplete 6.20.3, @codemirror/commands 6.11.2, @codemirror/lang-angular 0.1.4, @codemirror/lang-cpp 6.0.3, @codemirror/lang-css 6.3.1, @codemirror/lang-html 6.4.12, @codemirror/lang-java 6.0.2, @codemirror/lang-javascript 6.2.5, @codemirror/lang-json 6.0.2, @codemirror/lang-less 6.0.2, @codemirror/lang-markdown 6.5.2, @codemirror/lang-php 6.0.2, @codemirror/lang-python 6.2.1, @codemirror/lang-rust 6.0.2, @codemirror/lang-sass 6.0.2, @codemirror/lang-sql 6.10.0, @codemirror/lang-vue 0.1.3, @codemirror/lang-wast 6.0.2, @codemirror/lang-xml 6.1.0, @codemirror/language 6.12.4, @codemirror/language-data 6.5.2, @codemirror/legacy-modes 6.5.4, @codemirror/lint 6.9.7, @codemirror/search 6.7.3, @codemirror/state 6.7.6, @codemirror/view 6.44.2, codemirror 6.0.2
+### @codemirror/autocomplete 6.20.3, @codemirror/commands 6.11.2, @codemirror/lang-angular 0.1.4, @codemirror/lang-cpp 6.0.3, @codemirror/lang-css 6.3.1, @codemirror/lang-html 6.4.12, @codemirror/lang-java 6.0.2, @codemirror/lang-javascript 6.2.5, @codemirror/lang-json 6.0.2, @codemirror/lang-less 6.0.2, @codemirror/lang-markdown 6.5.3, @codemirror/lang-php 6.0.2, @codemirror/lang-python 6.2.1, @codemirror/lang-rust 6.0.2, @codemirror/lang-sass 6.0.2, @codemirror/lang-sql 6.10.0, @codemirror/lang-vue 0.1.3, @codemirror/lang-wast 6.0.2, @codemirror/lang-xml 6.1.0, @codemirror/language 6.12.4, @codemirror/language-data 6.5.2, @codemirror/legacy-modes 6.5.4, @codemirror/lint 6.9.7, @codemirror/search 6.7.3, @codemirror/state 6.7.6, @codemirror/view 6.44.3, codemirror 6.0.2
 
 ```text
 MIT License
@@ -1466,7 +1466,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### ammonia 4.2.5, crc32fast 1.5.1, ctor 1.0.13, dpi 0.1.2, fallible-iterator 0.3.0, fallible-streaming-iterator 0.1.9, foreign-types 0.5.0, foreign-types-macros 0.2.4, foreign-types-shared 0.3.1, hex 0.4.3, jni-sys 0.3.1, jni-sys 0.4.1, json-patch 5.0.0, serde_spanned 1.1.1, stringprep 0.1.5, tao 0.38.0, toml 1.1.5+spec-1.1.0, toml_datetime 1.1.1+spec-1.1.0, toml_edit 0.25.13+spec-1.1.0, toml_parser 1.1.3+spec-1.1.0, toml_writer 1.1.2+spec-1.1.0, winapi 0.3.9
+### ammonia 4.2.6, crc32fast 1.5.1, ctor 1.0.13, dpi 0.1.2, fallible-iterator 0.3.0, fallible-streaming-iterator 0.1.9, foreign-types 0.5.0, foreign-types-macros 0.2.4, foreign-types-shared 0.3.1, hex 0.4.3, jni-sys 0.3.1, jni-sys 0.4.1, json-patch 5.0.0, serde_spanned 1.1.1, stringprep 0.1.5, tao 0.38.0, toml 1.1.5+spec-1.1.0, toml_datetime 1.1.1+spec-1.1.0, toml_edit 0.25.13+spec-1.1.0, toml_parser 1.1.3+spec-1.1.0, toml_writer 1.1.2+spec-1.1.0, winapi 0.3.9
 
 ```text
 Apache License
@@ -1672,7 +1672,7 @@ Apache License
    limitations under the License.
 ```
 
-### ammonia 4.2.5
+### ammonia 4.2.6
 
 ```text
 Copyright (c) 2015-2022 The ammonia Developers
@@ -1920,7 +1920,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 END OF TERMS AND CONDITIONS
 ```
 
-### apple-native-keyring-store 1.0.2, keyring 4.2.0, keyring-core 1.0.0, windows-native-keyring-store 1.1.0, zbus-secret-service-keyring-store 1.0.1
+### apple-native-keyring-store 1.0.3, keyring 4.2.0, keyring-core 1.1.0, windows-native-keyring-store 1.1.0, zbus-secret-service-keyring-store 1.0.1
 
 ```text
 Apache License
@@ -2126,7 +2126,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### apple-native-keyring-store 1.0.2, keyring 4.2.0, keyring-core 1.0.0, windows-native-keyring-store 1.1.0, zbus-secret-service-keyring-store 1.0.1
+### apple-native-keyring-store 1.0.3, keyring 4.2.0, keyring-core 1.1.0, windows-native-keyring-store 1.1.0, zbus-secret-service-keyring-store 1.0.1
 
 ```text
 Copyright (c) 2016 keyring Developers
@@ -11739,7 +11739,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### libsqlite3-sys 0.40.0, rusqlite 0.43.0
+### libsqlite3-sys 0.41.0, rusqlite 0.44.0
 
 ```text
 Copyright (c) 2014 The rusqlite developers
@@ -12042,7 +12042,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### lucide-react 1.76.0
+### lucide-react 1.90.0
 
 ```text
 ISC License
@@ -16377,7 +16377,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### sqlite-wasm-rs 0.6.3
+### sqlite-wasm-rs 0.7.0
 
 ```text
 MIT License
