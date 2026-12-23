@@ -8,6 +8,27 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.16 - ammonia 4.2.7 stops a script link on MathML's `set` tag (RUSTSEC-2026-0716)
+
+The local gate for this version stopped at `rust advisories`, on nothing the npm
+updates of the entry above touch. RUSTSEC-2026-0716 (GHSA-ghm4-992v-x4fj) reached
+the advisory database on 23/12, after that morning's nightly had passed, and it
+names `ammonia` 4.2.6, the sanitizer of the Markdown preview. `set` is also an SVG
+animation tag. ammonia recognized those by name alone, so a `<set>` inside
+`<math>` got the SVG rules, which are not the ones that check a URL, and its
+`href` could keep a `javascript:` address. Without this, `dependency advisories`
+turns red on master at the next nightly, and on every pull request before that.
+
+The preview was not exposed. The allowlist in `notes-markdown` has neither `math`
+nor `set`, and allows `href` on `a` only. The policy is a bump all the same, never
+an ignore (`.cargo/audit.toml` admits no vulnerability). 4.2.7 makes the two
+functions that recognize an animation tag and a URL attribute look at the
+namespace as well, and changes nothing else in the code. `cargo update -p ammonia
+--precise 4.2.7` moves that one entry of the lock, version and checksum, and in
+the regenerated notices only that version changes. The manifest's `4.2.5` already
+admits it. Measured: `tools/audit-rust.py` reports this one advisory against
+master's lock and nothing against this one.
+
 ## 1.14.15 - The updater page records the feeds at 1.14.12, verified from outside
 
 `docs/updater.md` still opened with the reading of 11/12 at 17:39 UTC: macOS at
