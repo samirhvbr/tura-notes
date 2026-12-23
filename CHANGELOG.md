@@ -8,6 +8,46 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.16 - Integrate the reviewed lucide-react 1.94.0 and jsdom 31.3.0 from #169 and #177
+
+When 1.14.14 landed, Dependabot rewrote two of its pull requests to releases
+that review had left out: #169 to `lucide-react` 1.90.0 → 1.94.0 and #177 to
+`jsdom` 31.2.0 → 31.3.0. #177 was green. #169 failed `contracts`, and the job
+log gives one reason: `THIRD-PARTY-NOTICES.md is stale`. `lucide-react` ships in
+the bundle, the notices name every shipped version, and a Dependabot branch
+cannot regenerate them. The other 24 contracts of that step passed, and so did
+every other job. It is what stopped eight of the eleven in 1.14.14, not an
+incompatibility. `jsdom` is a development dependency, which the notices do not
+list, so #177 never met it. Both land here with the notices regenerated.
+
+`lucide-react` 1.91 to 1.94 add 18 icons and change nothing else that this
+application loads. The 2,505 icon modules of 1.90.0 are byte-identical in
+1.94.0, the 33 icons imported here among them. `jsdom` 31.3.0 removes
+`window.XPathException` and the direct construction of `XPathExpression` and
+`XPathResult`, as browsers do, and no test here uses XPath. It brings
+`tough-cookie` 6.1.1, `whatwg-url` 17.3.2, `tldts` and `tldts-core` 7.6.9, and
+adds `character-entities` 2.0.2. All of these are development dependencies, so
+none reaches the bundle.
+
+npm wrote the lock. Left to itself it chose `tldts` and `tldts-core` 7.6.10,
+published on 19/12, which #177 had not taken, so it ran with `--before` set to
+the day before that release. The result is byte-identical to master with the two
+pull requests applied. `npm install --package-lock-only` with no date leaves it
+unchanged, and `npm ci` installs it. In the notices, the only change is the
+version of `lucide-react`, in two lines. `lucide-react` 1.95.0 and 1.96.0 came
+out on 22/12 and 23/12, and are left for Dependabot to propose.
+
+Measured on Linux x86-64 with rustc 1.96.0 and Node 24.15.0. The complete local
+gate ran first on this change alone and passed 48 of its 49 steps; the other was
+`rust advisories`, on the ammonia advisory of the entry below. With that fixed,
+on the tree of this commit before this entry was written, all 49 passed in 4m51s:
+native and Windows Clippy with warnings denied, 882 workspace tests with none
+failing and 11 ignored, fresh RustSec and npm audits, the server, MCP and
+co-tenant tests, byte preservation, the full-disk test, the notices, and 457
+frontend tests in 49 files with the production build. macOS, iOS and native
+Windows do not run here; a pull request's CI builds Linux and the Android core,
+and the next nightly runs the rest.
+
 ## 1.14.16 - ammonia 4.2.7 stops a script link on MathML's `set` tag (RUSTSEC-2026-0716)
 
 The local gate for this version stopped at `rust advisories`, on nothing the npm
