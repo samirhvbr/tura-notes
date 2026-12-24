@@ -446,6 +446,35 @@ pub fn shell_open(app: tauri::AppHandle, url: String) -> R<()> {
         })
 }
 
+/// Open the system's print dialog over the page (ADR-116).
+///
+/// Answers `false` where the page has to call `window.print()` itself. WKWebView
+/// has no working `window.print()`: Tauri replaces it with a call to its own
+/// plugin command, which would need a permission in `capabilities/default.json`.
+/// This command does the same through the shell and leaves that file as it is.
+/// On Linux and Windows `window.print()` is the way Tauri documents. A phone has
+/// neither, and says so instead of doing nothing.
+#[tauri::command]
+pub fn page_print(window: tauri::WebviewWindow) -> R<bool> {
+    #[cfg(target_os = "macos")]
+    {
+        window.print().map_err(|e| CoreError::Internal {
+            message: format!("opening the print dialog: {e}"),
+        })?;
+        Ok(true)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = window;
+        if cfg!(mobile) {
+            return Err(CoreError::Unsupported {
+                cap: "printing".into(),
+            });
+        }
+        Ok(false)
+    }
+}
+
 // ---- conflicts ---------------------------------------------------------
 
 /// Keep mine · use the disk's · save as a copy. **"Compare" is not here**: it

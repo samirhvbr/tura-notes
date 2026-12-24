@@ -257,6 +257,12 @@ export const conflictResolve = (
  */
 export const shellOpen = (url: string) => invoke<void>("shell_open", { url });
 
+/**
+ * The system's print dialog over the page as it is now (ADR-116). `false` means
+ * this platform's webview prints with its own `window.print()`.
+ */
+export const pagePrint = () => invoke<boolean>("page_print");
+
 /** Everything kept in `conflicts/`, and what it costs on disk. */
 export const conflictList = () => invoke<Conflicts>("conflict_list");
 

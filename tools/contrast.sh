@@ -167,6 +167,14 @@ for fg, why in FOCUS:
 # script exists to close — a colour is not safe because one of its two roles is.
 check("bg-sunken", "accent", 4.5, "the label on a primary button", "AA text")
 
+# The printed note has its own ink and paper (ADR-116), and the same floor. Paper
+# is not lit from behind and a grey printer flattens colour, so nothing on it is
+# held to less than text is on a screen.
+for fg in ("ink", "ink-dim", "ink-accent", "ink-warn"):
+    for bg in ("paper", "paper-raised"):
+        check(fg, bg, 4.5, "text on a printed note", "AA text")
+check_step("paper-line", "paper", LINE_STEP, "a table's rule has to print", "step")
+
 for bg in SURFACES:
     check_step("line", bg, LINE_STEP, "a divider nobody can see is not a divider", "step")
 

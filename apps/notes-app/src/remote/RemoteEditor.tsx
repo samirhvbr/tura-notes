@@ -8,6 +8,7 @@ import { Divider } from "../app/Divider";
 import { Menu, type MenuRow } from "../app/Menu";
 import { diffLines } from "../conflict/diff";
 import { DiffColumns } from "../conflict/Compare";
+import { PrintButton } from "../print/PrintButton";
 import { useRemote } from "../stores/remote";
 import { dirty, saveWarning, useRemoteDoc } from "../stores/remoteDoc";
 import { useUi } from "../stores/ui";
@@ -113,6 +114,7 @@ export function RemoteEditor() {
           >
             {showing ? <Pencil size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
           </button>
+          <PrintButton />
           <button
             ref={trigger}
             type="button"

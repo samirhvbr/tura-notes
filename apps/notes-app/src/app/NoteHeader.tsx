@@ -5,6 +5,7 @@ import { useEditor } from "../stores/editor";
 import { useHistory } from "../stores/history";
 import { useUi } from "../stores/ui";
 import { useWorkspace } from "../stores/workspace";
+import { PrintButton } from "../print/PrintButton";
 import { Menu, type MenuRow } from "./Menu";
 
 /**
@@ -95,6 +96,7 @@ export function NoteHeader() {
         >
           {showing ? <Pencil size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
         </button>
+        <PrintButton />
         <button
           ref={trigger}
           type="button"

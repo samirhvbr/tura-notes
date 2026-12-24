@@ -122,7 +122,8 @@ are vendored.
 **One theme: dark.** There is no theme system in the first version, and that is
 a deliberate scope reduction rather than an omission — a single well-made dark
 theme is a fraction of the work of a theming layer, and the theming layer buys
-nothing until the editor is good.
+nothing until the editor is good. **Paper is the exception**: a note prints dark
+on white (§6, Printing).
 
 ### Desktop layout
 
@@ -189,6 +190,17 @@ external modification, and it must stay responsive on large files.
 type — is explicitly **not** in the first MVP. It is the single most expensive
 thing in the editor, and Source/Preview/Split covers the same need while the
 rest of the app is being built.
+
+### Printing
+
+The printer button in the note's header prints the note on screen, local or
+from the server's folder, as the preview draws it: dark on white, over as many
+pages as it needs, without the interface. What prints is the text in the editor,
+saved or not, and the file is not touched. The same action is *Print the note* in
+the command palette. It has no shortcut, because `Ctrl+P` is Quick Open. The
+system's dialog does the rest, including *Save as PDF* where the system offers
+it. Desktop only: iOS and Android show no button
+([ADR-116](decisions.md#adr-116--the-note-is-printed-from-a-sheet-of-its-own-on-light-paper-by-a-command-of-the-shell)).
 
 ## 7. Autosave and write safety
 

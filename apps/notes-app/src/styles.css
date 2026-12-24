@@ -49,6 +49,16 @@
   --bad: #f7768e;
   --good: #9ece6a;
   --warn: #e0af68;
+  /* Paper. A printed note is dark ink on white whatever the screen looks like
+     (ADR-116); these stand in for the roles above inside the printed sheet, and
+     `tools/contrast.sh` checks them against each other the same way. */
+  --paper: #ffffff;
+  --paper-raised: #f3f3f6;    /* code, a table's header */
+  --paper-line: #b9b9c2;
+  --ink: #1b1b1f;
+  --ink-dim: #55555f;         /* quotes, footnotes */
+  --ink-accent: #1f4fb8;      /* links */
+  --ink-warn: #7a4b00;        /* a blocked picture's address */
   font-family: var(--font-body);
 }
 
@@ -1291,3 +1301,81 @@ code { font-family: var(--font-mono); }
 .ai-composer { display: flex; flex-direction: column; gap: 6px; }
 .ai-composer textarea { font: inherit; font-size: 13px; color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; resize: vertical; }
 
+/* ---- printing (ADR-116) --------------------------------------------------
+   The note is printed from a sheet of its own beside the application, never
+   from the panes: they scroll, and a printed scroller is cut at its first
+   screenful. */
+
+.print-sheet { display: none; }
+
+/* The margins live here because the shell prints with none of its own. */
+@page { margin: 18mm 16mm; }
+
+@media print {
+  html, body { height: auto; overflow: visible; background: var(--paper); }
+  body:has(> .print-sheet) > #root { display: none; }
+
+  .print-sheet {
+    display: block;
+    /* The preview's own rules draw the note; only the colours they name change. */
+    --fg: var(--ink);
+    --fg-dim: var(--ink-dim);
+    --accent: var(--ink-accent);
+    --line: var(--paper-line);
+    --bg-raised: var(--paper-raised);
+    --hover: var(--paper-raised);
+    --warn: var(--ink-warn);
+    color: var(--ink);
+    color-scheme: light;
+    font-size: 11pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-sheet .preview { overflow: visible; overflow-wrap: break-word; padding: 0; line-height: 1.55; orphans: 3; widows: 3; }
+  .print-sheet .preview > * { max-width: none; }
+
+  /* What scrolls sideways on screen has to fit on paper. */
+  .print-sheet pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .print-sheet table { display: table; overflow: visible; max-width: 100%; }
+  /* `fitTables` gives each column the width of its longest word. */
+  .print-sheet :is(th, td) { overflow-wrap: anywhere; padding: 0.35em 0.6em; }
+
+  /* A heading stays with its text. WebKit ignores `break-after: avoid`, so the
+     heading also asks for room below it and gives it back to what follows; its
+     rule is drawn apart, or it would land under that room. */
+  .print-sheet :is(h1, h2, h3, h4, h5, h6) {
+    break-after: avoid;
+    break-inside: avoid;
+    padding-bottom: 7rem;
+    margin-bottom: -7rem;
+    border-bottom: 0;
+  }
+  .print-sheet h2::after { content: ""; display: block; padding-top: 0.2em; border-bottom: 1px solid var(--line); }
+  .print-sheet :is(tr, img) { break-inside: avoid; }
+  /* Taller than a sheet, a picture would be sliced: A4 and Letter both hold this. */
+  .print-sheet img { max-height: 230mm; }
+
+  /* The native box prints faint, and a different faint on each system. */
+  .print-sheet input[type="checkbox"] {
+    appearance: none;
+    position: relative;
+    font-size: inherit;
+    width: 0.85em;
+    height: 0.85em;
+    margin: 0 0.45em 0 0;
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    vertical-align: -0.08em;
+  }
+  .print-sheet input[type="checkbox"]:checked::before {
+    content: "";
+    position: absolute;
+    left: 0.24em;
+    top: 0.02em;
+    width: 0.24em;
+    height: 0.5em;
+    border: solid var(--ink);
+    border-width: 0 0.13em 0.13em 0;
+    transform: rotate(42deg);
+  }
+}

@@ -28,3 +28,12 @@ export async function readSandbox(timeoutMs = 1000): Promise<void> {
   const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
   sandbox = (await Promise.race([asked, late])) !== null;
 }
+
+/**
+ * Whether the webview can open a print dialog. The desktop ones can. On iOS and
+ * Android neither the page nor Tauri has one, so the button is left out there
+ * rather than drawn and doing nothing (ADR-116).
+ */
+export function canPrint(): boolean {
+  return !sandbox && !/Android/i.test(navigator.userAgent);
+}

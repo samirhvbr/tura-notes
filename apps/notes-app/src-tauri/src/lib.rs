@@ -310,6 +310,7 @@ pub fn run() {
             commands::conflict_resolve,
             commands::conflict_list,
             commands::shell_open,
+            commands::page_print,
             commands::note_create,
             commands::pdf_extract,
             commands::pdf_save,

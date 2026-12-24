@@ -27,6 +27,9 @@ import { MarkdownGuideDialog, useMarkdownGuideMenu } from "./app/MarkdownGuide";
 import { SearchPanel } from "./search/SearchPanel";
 import { AiChat } from "./app/AiChat";
 import { PairLinkNotice } from "./app/PairLink";
+import { canPrint } from "./app/platform";
+import { PrintSheet } from "./print/PrintSheet";
+import { printNote, useNoteOnScreen } from "./print/print";
 import { useAi } from "./stores/ai";
 import { useTabs } from "./stores/tabs";
 import { useSettings } from "./stores/settings";
@@ -91,6 +94,7 @@ export default function App() {
   useEffect(() => {
     void useAi.getState().load();
   }, []);
+  const printable = useNoteOnScreen() && canPrint();
   const restoreTabs = useTabs((s) => s.restore);
   const closeActiveTab = useTabs((s) => s.closeActive);
   const resetTabs = useTabs((s) => s.reset);
@@ -232,6 +236,8 @@ export default function App() {
     { id: "close-tab", label: "command.closeTab", hint: "Ctrl+W", run: () => void closeActiveTab() },
     { id: "cycle-view", label: "command.cycleView", hint: "Ctrl+E", run: cycleView },
     { id: "save", label: "command.save", hint: "Ctrl+S", run: () => void save(true) },
+    // No shortcut: Ctrl/Cmd+P is quick open here.
+    ...(printable ? [{ id: "print", label: "command.print", run: printNote }] : []),
     { id: "settings", label: "command.settings", hint: "Ctrl+,", run: () => setSettingsOpen(true) },
     { id: "markdown-guide", label: "command.markdownGuide", run: () => setGuideOpen(true) },
   ];
@@ -243,6 +249,7 @@ export default function App() {
     <>
       {quitProblem && <div className="banner warn" role="alert">{quitProblem}</div>}
       <PairLinkNotice />
+      <PrintSheet />
     </>
   );
   if (!info)

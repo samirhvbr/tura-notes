@@ -586,6 +586,7 @@ an IPC type.
 | preview | `markdown_render(note_id, text)` | `Rendered { html, outline }` — text passed so unsaved buffers preview |
 | | `markdown_outline(note_id, text)` | `Vec<Heading>` |
 | | `markdown_guide()` | `Vec<GuideEntry { id, group, source, html }>` — Help ▸ Markdown guide: every construct the preview understands, rendered by the preview's own renderer; needs no workspace |
+| | `page_print()` | `bool` — opens the system's print dialog over the page on macOS; `false` where the page has to call `window.print()` itself (Linux, Windows); `Unsupported` on a phone (ADR-116) |
 | search | `search_quick(query)` | `Vec<QuickMatch { path, score }>` — in-memory fuzzy |
 | | `search_global_start(query, opts)` | `SearchId`; results arrive as events |
 | | `search_cancel(id)` | `()` |
@@ -1088,6 +1089,11 @@ version/notes/status only; it cannot choose an update URL or verification key.
   sanitized by the core); a click handler intercepts `a[data-note-path]` and
   calls `note_open`. Rendering is debounced 300 ms and skipped while the tab is
   hidden.
+- Printing (`print/`, ADR-116): `printNote` renders the note on screen, local or
+  remote, from the editor's text, and `PrintSheet` mounts it through the same
+  `RenderedHtml` as the preview, in an element beside `#root` that is displayed
+  only under `@media print`. `fitTables` sizes the tables for the sheet before
+  the dialog opens.
 - i18n: `i18n/en.json`, `i18n/pt-BR.json`; every user-visible string is a key;
   a CI check fails on a key missing from either file.
 - The remote folder (ADR-099, 1.9.10–1.9.11) is a **second document source**

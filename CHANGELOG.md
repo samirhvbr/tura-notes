@@ -8,6 +8,52 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.17 - A note can be printed: a button in its header, and the note alone on the paper
+
+The owner looked for a print button and there was none. There is one now, in the
+header of the open note, beside the preview toggle, and *Print the note* in the
+command palette does the same. It has no shortcut: `Ctrl/Cmd+P` is Quick Open and
+`Ctrl/Cmd+Shift+P` is the palette, and both were there first.
+
+What goes to paper is the note as the preview draws it, dark on white, over as
+many pages as it needs, with nothing of the interface. It comes from the text in
+the editor, so what was typed a second ago prints, and nothing is saved or
+written for it. With a note of the server's folder on screen, that note prints
+and not the local one hidden behind it; with the graph open there is nothing to
+print and the command is not offered.
+
+The panes themselves could not be printed. They scroll, a printed scroller is cut
+at its first screenful, and their colours are for a dark screen. The note is
+mounted in a sheet of its own that exists only on paper. On macOS the page has no
+`window.print()`, so the new `page_print` command opens the dialog from the
+shell, and `capabilities/default.json` stays as it was
+([ADR-116](docs/decisions.md#adr-116--the-note-is-printed-from-a-sheet-of-its-own-on-light-paper-by-a-command-of-the-shell)).
+
+WebKit asked for three corrections, each found on paper and not in a test. A
+table wider than the sheet made it shrink the whole note and still cut the table,
+so a table's columns and type are now sized for the sheet. It ignores the rule
+that keeps a heading with its text, so headings hold that room themselves. And
+the second PDF of a session was offered as "Tura Notes" instead of the note's
+name, because the dialog read the page title before the new one had arrived.
+
+Tried in the application on macOS 27.2, with a note of 14 A4 pages that has a
+task list, pictures, wide and long tables, a 90-line code block and a picture
+taller than the sheet. The PDF was saved from the system's dialog twice, with the
+window in the dark appearance and in the light one: the same text, all 14 pages
+identical, no interface text, the last line present, and the note's file
+byte-identical afterwards. A note on a local test server printed as itself while
+a local note of the same name was open behind it. **Linux and Windows were not
+run**: they take the path Tauri documents, `window.print()`, and row I18 of
+[ACCEPTANCE-0.1d.md](docs/ACCEPTANCE-0.1d.md) is where they are walked. iOS and
+Android have no print dialog in Tauri, so the button is not shown there; that was
+not seen on a device either. Two limits stay: a table's header row is not
+repeated on the next page, and a heading directly above a picture that fills a
+sheet can be left alone on the page before it.
+
+The complete local gate passed on macOS, 49 steps, run in parallel groups: 874
+workspace tests with none failing and 11 ignored, 464 frontend tests in 50 files
+with the production build, and Clippy with warnings denied for macOS and Windows.
+
 ## 1.14.16 - Integrate the reviewed lucide-react 1.94.0 and jsdom 31.3.0 from #169 and #177
 
 When 1.14.14 landed, Dependabot rewrote two of its pull requests to releases

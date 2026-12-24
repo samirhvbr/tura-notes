@@ -3999,3 +3999,72 @@ and another process may be writing; a picked iCloud folder may list files that
 cannot be read yet. Large folders, third-party providers and a real iCloud
 account were not tried. `docs/IOS-0.4.md` lists what remains and what only a
 device can show.
+
+## ADR-116 — The note is printed from a sheet of its own, on light paper, by a command of the shell
+
+**Status:** `ACCEPTED` · 24/12/2026 · implemented in 1.14.17. Reverses nothing.
+[product.md](product.md) §5 keeps one theme, dark; this gives the same preview a
+second set of colours, for paper only.
+
+**Context.** The application had no way to print. The owner looked for a button
+and there was none. Three things made the direct answer, `window.print()` over
+the window, wrong:
+
+- The panes scroll. A printed scroller is cut at its first screenful, and the
+  tabs, the sidebar and the status bar would go to paper with it.
+- The colours are made for a dark screen, and paper is white.
+- In WKWebView there is no `window.print()`. Tauri replaces it with a call to
+  its own plugin command, and that call needs `core:webview:allow-print`, which
+  `core:default` does not include.
+
+**Decision.**
+
+- **A sheet beside the application.** `PrintSheet` mounts the note in an element
+  of its own, a sibling of `#root`. On screen it is not displayed; under
+  `@media print` it is the only thing displayed. It stays until `afterprint`,
+  which WebKit fires when the dialog ends, not when it opens.
+- **The preview's own HTML, from the text in the editor.** `markdown_render` and
+  `remote_render` produce it, so what the preview refuses to fetch printing does
+  not fetch either. Nothing is saved, flushed or written: unsaved text prints,
+  and the file is the same bytes afterwards.
+- **The note on screen.** With a note of the server's folder open, the local one
+  is still in its store, hidden. `ui.mainView` decides which of the two prints,
+  and with the graph open there is nothing to print and no command for it.
+- **Light paper.** The sheet gives new values to the colours the preview's rules
+  already name. They live in `:root` with the others, and `tools/contrast.sh`
+  measures them.
+- **A command of the shell, not a capability.** `page_print` calls
+  `WebviewWindow::print()` on macOS and answers `false` on Linux and Windows,
+  where the page calls `window.print()`, the way Tauri documents. Adding the
+  permission would have worked too, but `capabilities/default.json` is a grant,
+  and a grant is the owner's to make (ADR-029). This leaves the file as it was.
+- **A button, a palette command, no shortcut.** The button is in the note's
+  header, beside the preview toggle, for a local and for a remote note.
+  `Ctrl/Cmd+P` is Quick Open and `Ctrl/Cmd+Shift+P` is the palette, and both were
+  there first.
+- **Not on iOS or Android.** Tauri has no print dialog there, so the button and
+  the command are left out instead of doing nothing.
+
+**What WebKit made necessary**, measured on macOS 27.2 with a note of 14 A4
+pages. Each of these is a rule that looks removable:
+
+- One table wider than the sheet makes WebKit shrink the *whole* note, and the
+  table is still cut. `fitTables` gives each column the width of its longest word
+  and reduces the type of that table alone, down to 6.5pt; past that, words
+  break.
+- `break-after: avoid` is ignored, so a heading asks for room below itself and
+  gives it back to what follows.
+- A new page title reaches the dialog in a later task. Without a short pause the
+  second PDF was offered as "Tura Notes" instead of the note's name.
+
+**What it does not do.** The header row of a table is not repeated on the next
+page, because WebKit does not do it. A heading directly above a picture that
+fills a sheet can still be left alone at the end of the page before it. There is
+no header, footer or page number of ours. Linux and Windows were not run: the
+code path there is the documented one, and
+[ACCEPTANCE-0.1d.md](ACCEPTANCE-0.1d.md) I18 is where they are walked.
+
+**Alternative if you disagree.** Add `core:webview:allow-print` to
+`capabilities/default.json` and call `window.print()` everywhere. It removes one
+command and one branch, and grants the webview a permission it does not have
+today.
