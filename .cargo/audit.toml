@@ -60,13 +60,15 @@ ignore = [
 
   # --- Ours, through `keyring` ----------------------------------------------
   # `keyring` 4.2.0 -> `zbus-secret-service-keyring-store` -> `secret-service`
-  # 5.2.0 -> `zbus` 5.19.0: the Linux Secret Service store that `notes-ai` and
+  # 5.2.0 -> `zbus` 5.19.1: the Linux Secret Service store that `notes-ai` and
   # `notes-app` use for the system keychain. All three advisories are dated
   # 16/10/2026 and say the same thing: `zvariant`, `zbus_names` and
   # `zvariant_derive` are no longer maintained as standalone crates and were
   # merged into `zbus` from 6.0.0. They are unmaintained, not vulnerable; the
-  # way out is `keyring` or `secret-service` moving to `zbus` 6, which is not
-  # ours to do. Delete the three lines when that lands and let the check answer.
+  # way out is `keyring` moving to `zbus` 6, which is not ours to do. On
+  # 28/12/2026 `secret-service` 6.0.0 and the 2.0.0 of the store were already on
+  # it, and `keyring` 4.2.0, the latest, still asked for the store's 1.x. Delete
+  # the three lines when that lands and let the check answer.
   "RUSTSEC-2026-0370",  # zvariant unmaintained
   "RUSTSEC-2026-0371",  # zbus_names unmaintained
   "RUSTSEC-2026-0372",  # zvariant_derive unmaintained
