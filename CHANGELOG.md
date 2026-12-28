@@ -8,6 +8,77 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.18 - Integrate the reviewed Dependabot updates #181 to #190, with zbus past RUSTSEC-2026-0724
+
+Dependabot opened ten pull requests on 28/12, and `dependency advisories` failed
+on all of them for two crates that none of them touches. The same step had turned
+master's nightly red that morning. It reads the RustSec database and the state of
+crates.io when it runs, and both had moved since 1.14.17. Eight of the ten also
+failed `contracts`, because the notices name every shipped version and a
+Dependabot branch cannot regenerate them. All ten land here with the notices
+regenerated, together with the two crates.
+
+**`zbus` 5.19.0 → 5.19.1 (RUSTSEC-2026-0724, Linux).** One D-Bus message with a
+flag or a header field that `zbus` does not know made it stop reading that
+connection. Here `zbus` is how the system keychain is reached, over one
+connection that lasts as long as the application, so after such a message the
+sync and assistant credentials could not be read or saved until a restart. Any
+program of the same user can send one. 5.19.1, published on 28/12, is the fix for
+the 5 series, named in the project's own advisory (GHSA-pw6x-mf6v-82h4).
+
+**`field-offset` 0.3.6 → 0.3.8.** 0.3.6 and 0.3.7 were withdrawn from crates.io
+after 23/12, and the audit refuses a withdrawn crate. It comes with GTK on Linux,
+for widget templates, which this application does not define. 0.3.8 was a day old,
+so its whole difference was read: it closes a use-after-free that safe code could
+reach, drops the build script, and adds no dependency.
+
+**`trash` 5.4.2 (#187) is the one to know about.** It is the last release: its
+maintainer now calls the crate unmaintained, security fixes included. It works, and
+nothing has to change today, but the audit refuses an unmaintained crate as soon
+as RustSec lists one, so a replacement is worth choosing before that day. Its
+changes were read against `LocalFs::delete`, where a refusal by the trash becomes
+a permanent deletion that the interface announces. On Windows it only recycles
+now. By its own account, the call it used before deleted for good on a network
+share without saying so, and asked its own question about an item too large for
+the bin, whose "no" this application would have overridden. Both now come back as
+a refusal, so what the interface announces is what happened. On Linux, seven
+deletions with 5.4.0 and with 5.4.2 ended the same: a note with a space and an
+accent in its name, a folder, links to a folder and to nothing, a name ending in
+a dot, and a note and a link on another volume. The one difference is that the
+other volume's receipts now hold relative paths, as the specification asks, so a
+note deleted from a USB stick can be restored after it mounts somewhere else.
+Windows and macOS were read and not run.
+
+The other eight:
+
+- **`notify` 9.0.1 (#186)** fixes the file watcher on Linux and macOS: a watch is
+  kept when its folder is deleted and recreated, the deletion of a watched folder
+  that is also reached through a link is reported, and an idle macOS watcher no
+  longer wakes twice a second.
+- **`thiserror` 2.0.24 (#189).** The pull request's title and notes say 2.0.24,
+  but its lock carries 2.0.27, published that same morning. This takes 2.0.24.
+- **`uuid` 1.30.0 (#183)** reorders its random sources. Only `v4` and `serde` are
+  enabled here, so ids still come from the operating system.
+- **`keyring-core` 1.1.1 (#181)** fixes the search of the mock store that only
+  tests use.
+- **`lucide-react` 1.96.0 (#190)** redraws six icons, none of the 30 imported here,
+  and those come from unchanged modules.
+- **`zustand` 5.1.1 (#184)** changes only the `persist` middleware, not used here.
+- **`@types/react` 19.3.4 (#182), `@testing-library/user-event` 14.6.15 (#185) and
+  `@tauri-apps/cli` 2.13.1 (#188)** are development dependencies.
+
+The npm lock is the five pull requests put together field by field, and npm leaves
+it unchanged. In `Cargo.lock`, `cargo update` also moved eight unrelated crates to
+other versions of `windows-sys`, `getrandom` and `syn` already in the lock, as the
+Dependabot branches did; those choices were put back.
+
+Measured on Linux x86-64 with rustc 1.96.0 and Node 24.15.0: the complete local
+gate passed all 49 steps in 6m18s, with 883 workspace tests, none failing and 11
+ignored, Clippy with warnings denied for Linux and Windows, fresh RustSec and npm
+audits with nothing to report, and 464 frontend tests in 50 files with the
+production build. macOS, iOS and native Windows do not run here; the next nightly
+runs them.
+
 ## 1.14.17 - A note can be printed: a button in its header, and the note alone on the paper
 
 The owner looked for a print button and there was none. There is one now, in the
