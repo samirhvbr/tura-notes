@@ -607,9 +607,9 @@ here, as MPL-2.0 section 3.2 requires.
 | Rust: `xxhash-rust` | 0.8.21 | BSL-1.0 | https://github.com/DoumanAsh/xxhash-rust |
 | Rust: `yoke` | 0.8.3 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | Rust: `yoke-derive` | 0.8.2 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| Rust: `zbus` | 5.19.1 | MIT | https://github.com/z-galaxy/zbus/ |
+| Rust: `zbus` | 5.19.2 | MIT | https://github.com/z-galaxy/zbus/ |
 | Rust: `zbus-secret-service-keyring-store` | 1.0.1 | MIT OR Apache-2.0 | https://github.com/open-source-cooperative/zbus-secret-service-keyring-store.git |
-| Rust: `zbus_macros` | 5.19.1 | MIT | https://github.com/z-galaxy/zbus/ |
+| Rust: `zbus_macros` | 5.19.2 | MIT | https://github.com/z-galaxy/zbus/ |
 | Rust: `zbus_names` | 4.3.4 | MIT | https://github.com/z-galaxy/zbus/ |
 | Rust: `zcheapstr` | 1.1.0 | MIT | https://github.com/z-galaxy/zcheapstr/ |
 | Rust: `zerofrom` | 0.1.8 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
@@ -623,9 +623,9 @@ here, as MPL-2.0 section 3.2 requires.
 | Rust: `zmij` | 1.0.23 | MIT | https://github.com/dtolnay/zmij |
 | Rust: `zune-core` | 0.5.3 | MIT OR Apache-2.0 OR Zlib | https://github.com/etemesi254/zune-image |
 | Rust: `zune-jpeg` | 0.5.15 | MIT OR Apache-2.0 OR Zlib | https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg |
-| Rust: `zvariant` | 5.15.0 | MIT | https://github.com/z-galaxy/zbus/ |
+| Rust: `zvariant` | 5.15.2 | MIT | https://github.com/z-galaxy/zbus/ |
 | Rust: `zvariant_derive` | 5.15.0 | MIT | https://github.com/z-galaxy/zbus/ |
-| Rust: `zvariant_utils` | 4.2.0 | MIT | https://github.com/z-galaxy/zbus/ |
+| Rust: `zvariant_utils` | 4.2.1 | MIT | https://github.com/z-galaxy/zbus/ |
 | npm: `@codemirror/autocomplete` | 6.20.3 | MIT | git+https://code.haverbeke.berlin/codemirror/autocomplete.git |
 | npm: `@codemirror/commands` | 6.11.2 | MIT | git+https://code.haverbeke.berlin/codemirror/commands.git |
 | npm: `@codemirror/lang-angular` | 0.1.4 | MIT | https://github.com/codemirror/lang-angular.git |
@@ -1120,7 +1120,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### adler2 2.0.1, anyhow 1.0.104, async-channel 2.5.0, async-executor 1.14.1, async-io 2.6.0, async-lock 3.4.2, async-process 2.5.0, async-recursion 1.1.1, async-signal 0.2.14, async-task 4.7.1, async-trait 0.1.92, atomic-waker 1.1.2, blocking 1.7.0, camino 1.2.5, cargo-platform 0.3.3, cargo_metadata 0.23.1, concurrent-queue 2.5.0, diffy 0.5.2, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, endi 1.1.1, erased-serde 0.4.10, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.6.1, hermit-abi 0.5.3, itoa 1.0.18, linux-raw-sys 0.12.1, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, ordered-stream 0.2.0, parking 2.2.1, pin-project-lite 0.2.19, piper 0.2.5, polling 3.11.0, portable-atomic 1.15.0, portable-atomic-util 0.2.8, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustix 1.1.6, rustversion 1.0.23, semver 1.0.28, serde 1.0.230, serde-untagged 0.1.9, serde_core 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.29.1, serde_json 1.0.157, serde_norway 0.9.42, serde_path_to_error 0.1.20, serde_repr 0.1.21, servo_arc 0.5.0, simd_cesu8 1.2.0, syn 2.0.119, syn 3.0.5, thiserror 1.0.69, thiserror 2.0.24, thiserror-impl 1.0.69, thiserror-impl 2.0.24, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.24, unsafe-libyaml-norway 0.2.15, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-streams 0.5.0, wit-bindgen 0.57.1, x11 2.21.0, x11-dl 2.21.0, zmij 1.0.23, zvariant_utils 4.2.0
+### adler2 2.0.1, anyhow 1.0.104, async-channel 2.5.0, async-executor 1.14.1, async-io 2.6.0, async-lock 3.4.2, async-process 2.5.0, async-recursion 1.1.1, async-signal 0.2.14, async-task 4.7.1, async-trait 0.1.92, atomic-waker 1.1.2, blocking 1.7.0, camino 1.2.5, cargo-platform 0.3.3, cargo_metadata 0.23.1, concurrent-queue 2.5.0, diffy 0.5.2, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, endi 1.1.1, erased-serde 0.4.10, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.6.1, hermit-abi 0.5.3, itoa 1.0.18, linux-raw-sys 0.12.1, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, ordered-stream 0.2.0, parking 2.2.1, pin-project-lite 0.2.19, piper 0.2.5, polling 3.11.0, portable-atomic 1.15.0, portable-atomic-util 0.2.8, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustix 1.1.6, rustversion 1.0.23, semver 1.0.28, serde 1.0.230, serde-untagged 0.1.9, serde_core 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.29.1, serde_json 1.0.157, serde_norway 0.9.42, serde_path_to_error 0.1.20, serde_repr 0.1.21, servo_arc 0.5.0, simd_cesu8 1.2.0, syn 2.0.119, syn 3.0.5, thiserror 1.0.69, thiserror 2.0.24, thiserror-impl 1.0.69, thiserror-impl 2.0.24, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.24, unsafe-libyaml-norway 0.2.15, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-streams 0.5.0, wit-bindgen 0.57.1, x11 2.21.0, x11-dl 2.21.0, zmij 1.0.23, zvariant_utils 4.2.1
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -18954,7 +18954,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/wry.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-### zbus 5.19.1, zbus_macros 5.19.1, zbus_names 4.3.4, zvariant 5.15.0, zvariant_derive 5.15.0
+### zbus 5.19.2, zbus_macros 5.19.2, zbus_names 4.3.4, zvariant 5.15.2, zvariant_derive 5.15.0
 
 ```text
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors

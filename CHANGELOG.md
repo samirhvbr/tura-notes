@@ -8,6 +8,44 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.19 - zbus 5.19.2 and zvariant 5.15.2 close two advisories that let another program cut the application off from the keychain
+
+`dependency advisories` failed on the nightly of 30/12 (issue #192) for two RustSec
+entries of the day before: RUSTSEC-2026-0740 in `zbus` and RUSTSEC-2026-0741 in
+`zvariant`, which are one advisory of the project itself (GHSA-v9rf-3vmw-55xv). Nothing
+in 1.14.18 had changed; the database had.
+
+**What it meant here, on Linux.** `zbus` is how the system keychain is reached, over one
+connection that lasts as long as the application. `dbus-daemon` passes on some messages
+that `zbus` finds invalid, and before 5.19.2 one of them ended that connection. Any
+program of the same user can send one. This is the same consequence as the advisory that
+1.14.18 closed, by another road: that one was a flag or a field `zbus` did not know, and
+this one is a message whose content it rejects.
+
+Measured with a small program that uses the `keyring` version of this lock, on a session
+bus and a keyring of its own, and one message whose type holds 34 arrays, two in each
+structure (`dbus-daemon` counts only the arrays that follow each other):
+
+| After the message | `zbus` 5.19.1 | `zbus` 5.19.2 |
+|---|---|---|
+| Reading a credential | fails, `Invalid signature` | works |
+| Saving a credential | fails, `Invalid signature` | works |
+
+The same message with 32 arrays, which is within the limit, breaks neither version.
+
+`zbus` 5.19.2 also bounds the memory a message can take, and `zvariant` 5.15.2 returns an
+error where some conversions used to panic. Their differences were read: no new
+dependency and no build script. The only new `unsafe` code that ships is in one file of
+`zvariant`, `shared_signature.rs`: each container points at its own part of a signature
+that it also keeps alive, and nothing changes that signature afterwards.
+
+In `Cargo.lock` only `zbus`, `zbus_macros`, `zvariant` and `zvariant_utils` move. `cargo
+update` also pointed thirteen dependencies of other crates at older versions of
+`windows-sys` and `getrandom` already in the lock; those were put back.
+
+The complete local gate passed all 49 steps on Linux x86-64, with 883 workspace tests,
+none failing and 11 ignored. macOS, iOS and native Windows run in the nightly.
+
 ## 1.14.18 - Integrate the reviewed Dependabot updates #181 to #190, with zbus past RUSTSEC-2026-0724
 
 Dependabot opened ten pull requests on 28/12, and `dependency advisories` failed
