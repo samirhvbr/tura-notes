@@ -607,9 +607,9 @@ here, as MPL-2.0 section 3.2 requires.
 | Rust: `xxhash-rust` | 0.8.21 | BSL-1.0 | https://github.com/DoumanAsh/xxhash-rust |
 | Rust: `yoke` | 0.8.3 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | Rust: `yoke-derive` | 0.8.2 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| Rust: `zbus` | 5.19.2 | MIT | https://github.com/z-galaxy/zbus/ |
+| Rust: `zbus` | 5.19.3 | MIT | https://github.com/z-galaxy/zbus/ |
 | Rust: `zbus-secret-service-keyring-store` | 1.0.1 | MIT OR Apache-2.0 | https://github.com/open-source-cooperative/zbus-secret-service-keyring-store.git |
-| Rust: `zbus_macros` | 5.19.2 | MIT | https://github.com/z-galaxy/zbus/ |
+| Rust: `zbus_macros` | 5.19.3 | MIT | https://github.com/z-galaxy/zbus/ |
 | Rust: `zbus_names` | 4.3.4 | MIT | https://github.com/z-galaxy/zbus/ |
 | Rust: `zcheapstr` | 1.1.0 | MIT | https://github.com/z-galaxy/zcheapstr/ |
 | Rust: `zerofrom` | 0.1.8 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
@@ -18954,7 +18954,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/wry.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-### zbus 5.19.2, zbus_macros 5.19.2, zbus_names 4.3.4, zvariant 5.15.2, zvariant_derive 5.15.0
+### zbus 5.19.3, zbus_macros 5.19.3, zbus_names 4.3.4, zvariant 5.15.2, zvariant_derive 5.15.0
 
 ```text
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
