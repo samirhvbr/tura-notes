@@ -8,6 +8,28 @@ whoever does the work and whoever commits it.
 Bodies are narrative: what changed, why, and what was measured. This file is
 never rewritten.
 
+## 1.14.20 - zbus 5.19.3 closes an advisory about a deadlock that this application could not hit
+
+`dependency advisories` failed on the nightly of 01/01 (issue #194) for
+RUSTSEC-2026-0752 (GHSA-jpqc-cvpm-8cx4), published the day before. Nothing in 1.14.19 had
+changed; the database had.
+
+**What it meant here: nothing.** The deadlock stops a program that *offers* a D-Bus
+service and registers or removes objects while it answers a call. This application offers
+none. `zbus` reaches it only through `keyring`, as a client of the system keychain, and
+neither `secret-service` nor `zbus-secret-service-keyring-store` registers an object. The
+update is here because a check that stays red stops being read.
+
+The difference between the two versions was read. All of it is in the part that offers
+services, with no new dependency, no build script and no `unsafe` code. In `Cargo.lock`
+only `zbus` and `zbus_macros` move. `cargo update` also pointed thirteen dependencies of
+other crates at other versions already in the lock; those were put back.
+
+Saving and reading a credential was tried again with the `keyring` version of this lock,
+on a session bus and a keyring of its own: both work. The complete local gate passed all
+49 steps on Linux x86-64, with 883 workspace tests, none failing and 11 ignored. macOS,
+iOS and native Windows run in the nightly.
+
 ## 1.14.19 - zbus 5.19.2 and zvariant 5.15.2 close two advisories that let another program cut the application off from the keychain
 
 `dependency advisories` failed on the nightly of 30/12 (issue #192) for two RustSec
